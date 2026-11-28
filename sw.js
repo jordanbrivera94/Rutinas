@@ -12,7 +12,8 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      // Solo las copias de esta app: ./cripto/ tiene las suyas en el mismo sitio
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('rutinas-gym-') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -21,6 +22,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  // La app de cripto (./cripto/) tiene su propio service worker
+  if (url.origin === location.origin && url.pathname.startsWith(new URL('./cripto/', self.registration.scope).pathname)) return;
 
   // Páginas: siempre la versión más nueva de internet; sin conexión, la copia guardada
   if (req.mode === 'navigate') {
