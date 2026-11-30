@@ -834,7 +834,7 @@ profile(){
       <button class="btn primary block" data-act="saveBackup">Guardar copia en un archivo</button>
       <div class="row"><button class="btn soft grow" data-act="export">Copiar como texto</button><button class="btn soft grow" data-act="importOpen">Importar</button></div>
     </div>
-    <p class="muted small" style="margin:0;text-align:center">${tr('Versión {v}',{v:'22'})}</p>
+    <p class="muted small" style="margin:0;text-align:center">${tr('Versión {v}',{v:'22.1'})}</p>
     ${S.history.some(x=>x.example)?`<button class="btn block danger-t" data-act="clearExamples">${ui.confirm==='ex'?'Toca otra vez para borrar los ejemplos':'Borrar entrenos de ejemplo'}</button>`:''}
   </div>`;
 }
@@ -1402,8 +1402,8 @@ const A={
   timerStart(){const s=ui.timerSel;ui.sheet=null;ui.confirm=null;renderSheet();startRest(s)},
   autoRest(b){S.settings.autoRest=b.dataset.v==='1';save();if(ui.sheet){renderSheet();return}render();toast(S.settings.autoRest?'El descanso empezará solo al marcar cada serie':'El descanso solo empieza cuando lo inicies tú')},
   keepAwake(b){S.settings.keepAwake=b.dataset.v==='1';save();if(S.settings.keepAwake)requestWake();else releaseWake();render();toast(S.settings.keepAwake?'La pantalla no se apagará mientras entrenas':'La pantalla se apagará con el tiempo normal del iPhone')},
-  restMinus(){if(S.rest){S.rest.end-=15000;save();renderRest();restAdjSave(-15)}},
-  restPlus(){if(S.rest){S.rest.end+=15000;S.rest.total+=15000;save();renderRest();restAdjSave(15)}},
+  restMinus(){if(S.rest){S.rest.end-=15000;save();renderRest()}},
+  restPlus(){if(S.rest){S.rest.end+=15000;S.rest.total+=15000;save();renderRest()}},
   testBeep(){beepNow()},
   restBig(){S.settings.restBig=true;save();renderRest()},
   restSmall(){S.settings.restBig=false;save();renderRest()},
