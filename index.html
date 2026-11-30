@@ -145,8 +145,22 @@ h3{font-size:1.05rem;font-weight:700;margin:0}
 
 /* Perfil */
 .cx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cx-live{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.cx-clock{font-family:var(--f-display);font-weight:700;font-size:clamp(3.6rem,19vw,5.6rem);line-height:1;text-align:center;font-variant-numeric:tabular-nums;padding:8px 0 4px}
+.cx-clock.done{font-size:clamp(2.4rem,12vw,3.2rem);padding:0}
+.cx-live.paused .cx-clock{color:var(--muted)}
+.cx-state{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--done-fg)}
+.cx-state::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;animation:cxp 1.6s ease-in-out infinite}
+.cx-live.paused .cx-state{color:var(--muted)}.cx-live.paused .cx-state::before{animation:none}
+@keyframes cxp{50%{opacity:.25}}
+.cx-bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.cx-bar i{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width .25s linear}
+.cx-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cx-btns .btn,.cx-big{min-height:54px;font-size:1.08rem}
+.cx-big{display:flex;align-items:center;justify-content:center;gap:8px}.cx-big svg{width:18px;height:18px}
+.cx-goals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.cx-goals .chip{padding:7px 2px;text-align:center}
+.cx-or{display:flex;align-items:center;gap:10px}.cx-or::before,.cx-or::after{content:'';flex:1;height:1px;background:var(--line)}
+@media (prefers-reduced-motion:reduce){.cx-state::before,.cx-bar i{animation:none;transition:none}}
 .cx-grid input[type=date]{padding:9px 8px;min-height:44px}
-@media (max-width:420px){.cx-grid{grid-template-columns:1fr 1fr}.cx-grid .field:last-child{grid-column:1/-1}}
+@media (max-width:420px){.cx-grid{grid-template-columns:1fr 1fr}.cx-grid.two{grid-template-columns:1fr 1fr}.cx-grid:not(.two) .field:last-child{grid-column:1/-1}}
 .next{display:flex;align-items:center;gap:12px;box-shadow:inset 0 0 0 2px var(--accent)}
 .next-name{font-family:var(--f-display);font-weight:700;font-size:1.9rem;line-height:1.05;text-transform:uppercase}
 .tool{display:flex;align-items:center;justify-content:center;gap:6px}.tool svg{width:20px;height:20px;flex:none}
@@ -372,7 +386,7 @@ body:has(#rest:not([hidden])) .toast{bottom:calc(230px + env(safe-area-inset-bot
   <nav class="tabbar" aria-label="Secciones">
     <button class="tab" data-act="tab" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historial</button>
     <button class="tab" data-act="tab" data-tab="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Entrenar<span class="dot" id="tabdot" hidden></span></button>
-    <button class="tab" data-act="tab" data-tab="cardio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>Cardio</button>
+    <button class="tab" data-act="tab" data-tab="cardio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>Cardio<span class="dot" id="cxdot" hidden></span></button>
     <button class="tab" data-act="tab" data-tab="exercises"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Ejercicios</button>
     <button class="tab" data-act="tab" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Perfil</button>
   </nav>
@@ -484,7 +498,7 @@ const PT={
 'Nombre':'Nome','Nota fija':'Nota fixa','Nota fija del ejercicio':'Nota fixa do exercício','Nueva plantilla':'Novo modelo','Nuevo ejercicio':'Novo exercício','O pega el texto':'Ou cole o texto',
 'Pantalla encendida durante el entreno':'Tela ligada durante o treino','Perfil':'Perfil','Peso máximo':'Peso máximo','1RM estimado':'1RM estimado','Por lado:':'Por lado:','nada, solo la barra':'nada, só a barra',
 'Quitar':'Remover','Quitar ejercicio del entreno':'Remover exercício do treino','Quitar la última serie':'Remover a última série',
-'Registrar cardio':'Registrar cardio','Registrar medidas':'Registrar medidas',
+'Registrar cardio':'Registrar cardio','Comenzar cardio':'Começar cardio','Meta (opcional)':'Meta (opcional)','Libre':'Livre','o regístralo a mano':'ou registre manualmente','En curso':'Em andamento','En pausa':'Em pausa','Pausar':'Pausar','Reanudar':'Retomar','Descartar':'Descartar','Toca otra vez para descartar':'Toque de novo para descartar','Cardio terminado':'Cardio finalizado','¡Meta cumplida!':'Meta cumprida!','Meta {m} min · faltan {t}':'Meta {m} min · faltam {t}','Cardio descartado':'Cardio descartado','Revisa los minutos y añade los km si quieres.':'Confira os minutos e adicione os km se quiser.','Registrar medidas':'Registrar medidas',
 'Rellena solo lo que quieras medir. En gris ves tu último registro.':'Preencha só o que quiser medir. Em cinza você vê seu último registro.',
 'Registra tu peso corporal y tus medidas para ver cómo cambian.':'Registre seu peso corporal e suas medidas para ver como mudam.',
 'Repetir este entreno':'Repetir este treino','Récords personales':'Recordes pessoais','Saltar':'Pular','Seguir':'Continuar','Seguir entrenando':'Continuar treinando',
@@ -568,7 +582,7 @@ function addTpl(flag,name,need){
 addTpl('addedDiaB','Día B',[['Prensa de pierna','Máquina','Pierna',4],['Peso muerto','Máquina Smith','Pierna',3],['Extensión de cuádriceps','Máquina','Pierna',4],['Jalón al pecho supino','Polea','Espalda',4],['Pull over','Polea','Espalda',4],['Curl martillo','Polea','Bíceps',4],['Curl predicador','Barra','Bíceps',4]]);
 addTpl('addedDiaC','Día C',[['Press de pecho iso-lateral','Máquina','Pecho',4],['Clip chest','Otro','Hombros',4],['Press de hombro','Máquina','Hombros',4],['Pájaros','Mancuernas','Hombros',4],['Extensión de tríceps barra recta','Polea','Tríceps',4]]);
 addTpl('addedDiaD','Día D',[['Peso muerto déficit','Barra','Pierna',3],['Sentadilla hack','Máquina','Pierna',3],['Remo en T','Barra','Espalda',4],['Remo en polea baja','Polea','Espalda',4],['Curl de bíceps','Barra','Bíceps',3],['Curl inclinado','Mancuernas','Bíceps',4]]);
-const ui={tab:S.active?'train':'history',sheet:null,confirm:null,q:'',m:'Todos',pq:'',picked:[],draft:null};
+const ui={tab:S.active?'train':S.cardioRun?'cardio':'history',sheet:null,confirm:null,q:'',m:'Todos',pq:'',picked:[],draft:null};
 const U=()=>S.settings.unit;
 const exById=id=>S.exercises.find(e=>e.id===id)||{id,name:'Ejercicio eliminado',equip:'',muscle:''};
 
@@ -589,6 +603,40 @@ function ago(t){const d=Math.round((sod(Date.now())-sod(t))/DAY);return d<=0?tr(
 const fmtDate=t=>new Date(t).toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'});
 function isoDay(t){const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
 function cardioEntries(){const out=[];S.history.forEach(h=>h.exercises.forEach(ex=>{if(!isCardio(ex.exId))return;let m=0,d=0;ex.sets.forEach(s=>{m+=s.r||0;d+=s.w||0});out.push({h,t:h.start,name:exName(exById(ex.exId)),m,d,inWk:!h.cardioOnly})}));return out.sort((a,b)=>a.t-b.t)}
+function cxEl(r){r=r||S.cardioRun;if(!r)return 0;return Math.max(0,(r.pausedAt||Date.now())-r.start-(r.paused||0))}
+function cxGoalTxt(r){const g=r.goal*60000,el=cxEl(r);return el>=g?tr('¡Meta cumplida!')+' · '+fmtN(r.goal)+' min':tr('Meta {m} min · faltan {t}',{m:fmtN(r.goal),t:fmtClock(g-el+999)})}
+function cxGoalSoon(){const r=S.cardioRun;if(!r||r.done||r.pausedAt||!(r.goal>0)||r.goalHit)return false;return r.goal*60000-cxEl(r)<15000}
+const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+function cxCard(cx){const r=S.cardioRun;
+  if(r&&r.done)return `<div class="card stack cx-live"><div class="row"><h3 class="grow">Cardio terminado</h3><span class="equip">${esc(exName(exById(r.exId)))}</span></div>
+    <div class="cx-clock done">${fmtClock(cxEl(r))}</div>
+    <p class="small muted" style="margin:0;text-align:center">Revisa los minutos y añade los km si quieres.</p>
+    <div class="cx-grid two"><div class="field"><label class="label" for="cx-min">Minutos</label><input id="cx-min" inputmode="decimal" value="${esc(ui.cxMin||'')}" autocomplete="off"></div>
+      <div class="field"><label class="label" for="cx-km">Km (opcional)</label><input id="cx-km" inputmode="decimal" placeholder="5" value="${esc(ui.cxKm||'')}" autocomplete="off"></div></div>
+    <p class="hint" id="cx-speed" style="margin:0;text-align:left">${cxSpeed()}</p>
+    <button class="btn primary block cx-big" data-act="cxRunSave">Guardar cardio</button>
+    <div class="cx-btns"><button class="btn" data-act="cxResume">Seguir</button><button class="btn danger-t" data-act="cxDiscard">${ui.confirm==='cxd'?'Toca otra vez para descartar':'Descartar'}</button></div></div>`;
+  if(r){const p=!!r.pausedAt,g=r.goal>0;
+    return `<div class="card stack cx-live${p?' paused':''}"><div class="row"><h3 class="grow">${esc(exName(exById(r.exId)))}</h3><span class="cx-state">${p?'En pausa':'En curso'}</span></div>
+    <div class="cx-clock" id="cx-clock">${fmtClock(cxEl(r))}</div>
+    ${g?`<div class="cx-bar"><i id="cx-bar" style="width:${Math.min(100,cxEl(r)/(r.goal*600))}%"></i></div><p class="small muted" id="cx-goal" style="margin:0;text-align:center">${esc(cxGoalTxt(r))}</p>`:''}
+    <div class="cx-btns"><button class="btn${p?' primary':''}" data-act="${p?'cxResume':'cxPause'}">${p?'Reanudar':'Pausar'}</button><button class="btn${p?'':' primary'}" data-act="cxStop">Terminar</button></div>
+    <button class="btn block danger-t" data-act="cxDiscard">${ui.confirm==='cxd'?'Toca otra vez para descartar':'Descartar'}</button></div>`}
+  const goal=S.settings.cxGoal||0,now=Date.now();
+  return `<div class="card stack"><h3>Registrar cardio</h3>
+      <div class="seg">${cx.map(e=>`<button class="chip${ui.cx===e.id?' on':''}" data-act="cxPick" data-id="${e.id}">${esc(exName(e))}</button>`).join('')}</div>
+      <div class="label">Meta (opcional)</div>
+      <div class="cx-goals">${[0,20,30,45,60].map(m=>`<button class="chip${goal===m?' on':''}" data-act="cxGoal" data-m="${m}">${m?m+' min':'Libre'}</button>`).join('')}</div>
+      <button class="btn primary block cx-big" data-act="cxStart">${PLAY}<span>Comenzar cardio</span></button>
+      <div class="cx-or small muted">o regístralo a mano</div>
+      <div class="cx-grid">
+        <div class="field"><label class="label" for="cx-min">Minutos</label><input id="cx-min" inputmode="decimal" placeholder="30" value="${esc(ui.cxMin||'')}" autocomplete="off"></div>
+        <div class="field"><label class="label" for="cx-km">Km (opcional)</label><input id="cx-km" inputmode="decimal" placeholder="5" value="${esc(ui.cxKm||'')}" autocomplete="off"></div>
+        <div class="field"><label class="label" for="cx-date">Fecha</label><input id="cx-date" type="date" max="${isoDay(now)}" value="${esc(ui.cxDate)}"></div>
+      </div>
+      <p class="hint" id="cx-speed" style="margin:0;text-align:left">${cxSpeed()}</p>
+      <button class="btn block" data-act="cxSave">Guardar cardio</button>
+    </div>`}
 function cxSpeed(){const m=num(ui.cxMin),d=num(ui.cxKm);return m>0&&d>0?tr('Velocidad media: {v} km/h',{v:fmtN(Math.round(d/(m/60)*10)/10)}):''}
 function weekStart(t){const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()-((d.getDay()+6)%7)*DAY}
 function partName(){const h=new Date().getHours();return tr(h<12?'Entreno de la mañana':h<19?'Entreno de la tarde':'Entreno de la noche')}
@@ -782,16 +830,7 @@ cardio(){
   const weeks=[];for(let i=7;i>=0;i--){const a=ws-i*7*DAY,b=a+7*DAY;weeks.push({t:a,v:Math.round(entries.filter(x=>x.t>=a&&x.t<b).reduce((s,x)=>s+x.m,0)),cur:i===0})}
   const recent=entries.slice(-12).reverse();
   return `<div class="wrap"><h1>Cardio</h1>
-    <div class="card stack"><h3>Registrar cardio</h3>
-      <div class="seg">${cx.map(e=>`<button class="chip${ui.cx===e.id?' on':''}" data-act="cxPick" data-id="${e.id}">${esc(exName(e))}</button>`).join('')}</div>
-      <div class="cx-grid">
-        <div class="field"><label class="label" for="cx-min">Minutos</label><input id="cx-min" inputmode="decimal" placeholder="30" value="${esc(ui.cxMin||'')}" autocomplete="off"></div>
-        <div class="field"><label class="label" for="cx-km">Km (opcional)</label><input id="cx-km" inputmode="decimal" placeholder="5" value="${esc(ui.cxKm||'')}" autocomplete="off"></div>
-        <div class="field"><label class="label" for="cx-date">Fecha</label><input id="cx-date" type="date" max="${isoDay(now)}" value="${esc(ui.cxDate)}"></div>
-      </div>
-      <p class="hint" id="cx-speed" style="margin:0;text-align:left">${cxSpeed()}</p>
-      <button class="btn primary block" data-act="cxSave">Guardar cardio</button>
-    </div>
+    ${cxCard(cx)}
     <div class="tiles"><div class="tile"><div class="v">${fmtN(Math.round(wm))}</div><div class="k">Min esta semana</div></div>
       <div class="tile"><div class="v">${fmtN(Math.round(wd*10)/10)}</div><div class="k">Km esta semana</div></div>
       <div class="tile"><div class="v">${wk.length}</div><div class="k">Sesiones</div></div></div>
@@ -834,7 +873,7 @@ profile(){
       <button class="btn primary block" data-act="saveBackup">Guardar copia en un archivo</button>
       <div class="row"><button class="btn soft grow" data-act="export">Copiar como texto</button><button class="btn soft grow" data-act="importOpen">Importar</button></div>
     </div>
-    <p class="muted small" style="margin:0;text-align:center">${tr('Versión {v}',{v:'22.2'})}</p>
+    <p class="muted small" style="margin:0;text-align:center">${tr('Versión {v}',{v:'22.3'})}</p>
     ${S.history.some(x=>x.example)?`<button class="btn block danger-t" data-act="clearExamples">${ui.confirm==='ex'?'Toca otra vez para borrar los ejemplos':'Borrar entrenos de ejemplo'}</button>`:''}
   </div>`;
 }
@@ -1169,7 +1208,7 @@ function setsTbl(sets,c){if(c)return `<div class="sets-tbl">${sets.map((s,j)=>`<
 function render(){
   const m=$('#main');const st=m.scrollTop;m.innerHTML=VIEWS[ui.tab]();trDOM(m);trDOM(document.querySelector('.tabbar'));m.scrollTop=st;
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===ui.tab));
-  $('#tabdot').hidden=!S.active;
+  $('#tabdot').hidden=!S.active;const cd=$('#cxdot');if(cd)cd.hidden=!S.cardioRun;
   renderSheet();renderRest();
 }
 function renderSheet(){
@@ -1245,9 +1284,9 @@ function beepNow(deadline){ensureAudio();const dl=deadline||Date.now()+1500;
   const go=()=>{if(Date.now()>dl||document.visibilityState==='hidden'||!actx||actx.state!=='running')return;killNodes(oneNodes);
     if(scheduleTones(0.02,false,oneNodes)){oneW0=Date.now();oneA0=actx.currentTime;setTimeout(guardOne,350)}};
   if(actx&&actx.state==='running')go();else if(actx){try{const pr=actx.resume();if(pr&&pr.then)pr.then(go,()=>{})}catch(e){}}}
-function flash(){const f=document.createElement('div');f.className='flash';f.innerHTML='<span>'+esc(tr('¡A la siguiente serie!'))+'</span>';document.body.appendChild(f);setTimeout(()=>f.remove(),2600);f.addEventListener('click',()=>f.remove())}
+function flash(txt){const f=document.createElement('div');f.className='flash';f.innerHTML='<span>'+esc(txt||tr('¡A la siguiente serie!'))+'</span>';document.body.appendChild(f);setTimeout(()=>f.remove(),2600);f.addEventListener('click',()=>f.remove())}
 let wake=null;
-async function requestWake(){try{if(S.active&&S.settings.keepAwake!==false&&navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){wake=null}}
+async function requestWake(){try{if((S.active||(S.cardioRun&&!S.cardioRun.done))&&S.settings.keepAwake!==false&&navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){wake=null}}
 function releaseWake(){try{wake&&wake.release()}catch(e){}wake=null}
 function audioOff(){clearSched();restSchedFor=null;killNodes(oneNodes);keepAlive(false);hW=0}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){hW=0;requestWake();ensureAudio();render()}else audioOff()});
@@ -1281,6 +1320,16 @@ function doImport(text){
 
 const A={
   cxPick(b){ui.cx=b.dataset.id;render()},
+  cxGoal(b){S.settings.cxGoal=+b.dataset.m||0;save();render()},
+  cxStart(){if(!ui.cx)return;ensureAudio();S.cardioRun={exId:ui.cx,start:Date.now(),paused:0,pausedAt:null,goal:S.settings.cxGoal||0,goalHit:false,done:false};ui.confirm=null;save();render();requestWake()},
+  cxPause(){const r=S.cardioRun;if(!r||r.pausedAt)return;r.pausedAt=Date.now();save();render()},
+  cxResume(){const r=S.cardioRun;if(!r)return;if(r.pausedAt){r.paused=(r.paused||0)+Date.now()-r.pausedAt;r.pausedAt=null}r.done=false;ui.confirm=null;save();render();requestWake()},
+  cxStop(){const r=S.cardioRun;if(!r)return;if(!r.pausedAt)r.pausedAt=Date.now();r.done=true;ui.cxMin=fmtN(Math.max(0.1,Math.round(cxEl(r)/6000)/10));ui.cxKm='';ui.confirm=null;save();render();if(!S.active)releaseWake()},
+  cxRunSave(){const r=S.cardioRun;if(!r)return;const m=num(ui.cxMin);if(!(m>0)){toast('Escribe los minutos');const el=$('#cx-min');el&&el.focus();return}
+    const d=Math.max(0,num(ui.cxKm)||0);const e=exById(r.exId);
+    S.history.push({id:uid(),name:exName(e),start:r.start,end:r.start+m*60000,cardioOnly:true,exercises:[{exId:e.id,sets:[{w:d,r:m,t:'n',done:true}]}]});
+    S.history.sort((a,b)=>a.start-b.start);S.cardioRun=null;save();ui.cxMin='';ui.cxKm='';render();toast(tr('{x} guardado: {d}',{x:exName(e),d:fmtN(m)+' min'+(d?' · '+fmtN(d)+' km':'')}))},
+  cxDiscard(){if(!confirmTap('cxd'))return;S.cardioRun=null;ui.cxMin='';ui.cxKm='';save();render();toast('Cardio descartado');if(!S.active)releaseWake()},
   cxSave(){const m=num(ui.cxMin);if(!(m>0)){toast('Escribe los minutos');const el=$('#cx-min');el&&el.focus();return}
     const d=Math.max(0,num(ui.cxKm)||0);const e=exById(ui.cx);
     let start;const today=isoDay(Date.now());
@@ -1494,7 +1543,10 @@ document.addEventListener('contextmenu',ev=>{if(RO.on||RO.timer)ev.preventDefaul
 let lastTick=0;
 setInterval(()=>{
   if(S.active){const el=$('#elapsed');if(el)el.textContent=fmtClock(Date.now()-S.active.start)}
-  clockTick();guardOne();const vis=document.visibilityState!=='hidden';keepAlive(!!S.rest&&vis);
+  clockTick();guardOne();const vis=document.visibilityState!=='hidden';keepAlive(vis&&(!!S.rest||cxGoalSoon()));
+  if(S.cardioRun&&!S.cardioRun.done){const r=S.cardioRun,el=cxEl(r);const c=$('#cx-clock');if(c)c.textContent=fmtClock(el);
+    if(r.goal>0){const bb=$('#cx-bar');if(bb)bb.style.width=Math.min(100,el/(r.goal*600))+'%';const gt=$('#cx-goal');if(gt)gt.textContent=cxGoalTxt(r);
+      if(!r.goalHit&&el>=r.goal*60000){r.goalHit=true;save();const late=el-r.goal*60000;if(late<2500&&vis){beepNow(Date.now()-late+2500);flash(tr('¡Meta cumplida!'))}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}}
   if(!S.rest&&restSchedFor!==null){clearSched();restSchedFor=null}
   if(restNodes.length&&!clockOK()){clearSched();restSchedFor=null}
   if(S.rest){const left=S.rest.end-Date.now();
