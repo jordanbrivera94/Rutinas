@@ -834,7 +834,7 @@ profile(){
       <button class="btn primary block" data-act="saveBackup">Guardar copia en un archivo</button>
       <div class="row"><button class="btn soft grow" data-act="export">Copiar como texto</button><button class="btn soft grow" data-act="importOpen">Importar</button></div>
     </div>
-    <p class="muted small" style="margin:0;text-align:center">${tr('Versión {v}',{v:'22.1'})}</p>
+    <p class="muted small" style="margin:0;text-align:center">${tr('Versión {v}',{v:'22.2'})}</p>
     ${S.history.some(x=>x.example)?`<button class="btn block danger-t" data-act="clearExamples">${ui.confirm==='ex'?'Toca otra vez para borrar los ejemplos':'Borrar entrenos de ejemplo'}</button>`:''}
   </div>`;
 }
@@ -1210,11 +1210,11 @@ let confT;function confirmTap(key){if(ui.confirm===key){ui.confirm=null;clearTim
 
 /* ---------- Audio, vibración, pantalla encendida ---------- */
 /* ---------- Sonido del descanso (programado en el reloj de audio, con vigilante) ---------- */
-let actx=null,restNodes=[],restSchedFor=null,schedW0=0,schedA0=0,lastResumeTry=0;
+let actx=null,restNodes=[],oneNodes=[],restSchedFor=null,schedW0=0,schedA0=0,lastResumeTry=0,oneW0=0,oneA0=0,hW=0,hA=0,healthyAt=0,ka=null;
 function ensureAudio(){try{
   if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
     try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
-    actx=new C();actx.onstatechange=()=>{if(actx.state==='running')rescheduleRest();else{clearSched();restSchedFor=null}};
+    actx=new C();actx.onstatechange=()=>{hW=0;if(actx.state!=='running'){clearSched();restSchedFor=null;killNodes(oneNodes);keepAlive(false)}};
     try{const b=actx.createBuffer(1,1,22050),src=actx.createBufferSource();src.buffer=b;src.connect(actx.destination);src.start(0)}catch(e){}}
   if(actx.state!=='running'&&actx.state!=='closed'){const pr=actx.resume();if(pr&&pr.catch)pr.catch(()=>{})}
 }catch(e){}}
@@ -1228,15 +1228,30 @@ function scheduleTones(leftSec,ticks,list){if(!actx||actx.state!=='running')retu
   if(ticks)[3,2,1].forEach(k=>{const t=leftSec-k;if(t>0.05)toneAt(784,now+t,0.12,0.26,list)});
   const e=now+Math.max(0.02,leftSec);[[988,0],[988,0.25],[1319,0.5]].forEach(([f,d])=>toneAt(f,e+d,0.18,0.33,list));toneAt(1319,e+0.75,0.6,0.33,list);return true}
 function audioDrift(){if(!actx||restSchedFor===null)return 0;return Math.abs(actx.currentTime-(schedA0+(Date.now()-schedW0)/1000))}
-function rescheduleRest(){clearSched();restSchedFor=null;if(!S.rest||!actx||actx.state!=='running'||document.visibilityState==='hidden')return;
-  const left=(S.rest.end-Date.now())/1000;if(left<=0.05)return;if(scheduleTones(left,true,restNodes)){restSchedFor=S.rest.end;schedW0=Date.now();schedA0=actx.currentTime}}
-function restSoundOK(){return !!(S.rest&&actx&&actx.state==='running'&&restSchedFor===S.rest.end&&restNodes.length>0&&audioDrift()<0.35)}
-function beepNow(){ensureAudio();const one=[];if(!scheduleTones(0.02,false,one)&&actx&&actx.resume){actx.resume().then(()=>scheduleTones(0.02,false,[])).catch(()=>{})}}
+// Salud del reloj de audio: iOS a veces lo congela (aunque diga 'running'); si está congelado no se deja nada programado que pueda sonar tarde.
+function clockTick(){if(!actx||actx.state!=='running'){hW=0;return}const now=Date.now(),a=actx.currentTime;
+  if(!hW){hW=now;hA=a;return}const dw=(now-hW)/1000;if(dw<0.15)return;healthyAt=(a-hA>=dw*0.5)?now:0;hW=now;hA=a}
+function clockOK(){return !!(actx&&actx.state==='running'&&hW&&Date.now()-healthyAt<800)}
+// Tono casi inaudible durante el descanso para que iOS mantenga la salida de audio activa.
+function keepAlive(on){if(on&&!ka&&actx&&actx.state==='running'){try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=40;g.gain.value=0.0004;o.connect(g);g.connect(actx.destination);o.start();ka={o,g}}catch(e){ka=null}}
+  else if(!on&&ka){try{ka.o.stop(0)}catch(e){}try{ka.o.disconnect();ka.g.disconnect()}catch(e){}ka=null}}
+const HORIZON=6;
+function rescheduleRest(){clearSched();restSchedFor=null;if(!S.rest||!clockOK()||document.visibilityState==='hidden')return;
+  const left=(S.rest.end-Date.now())/1000;if(left<=0.05||left>HORIZON)return;if(scheduleTones(left,true,restNodes)){restSchedFor=S.rest.end;schedW0=Date.now();schedA0=actx.currentTime}}
+function restSoundOK(){return !!(S.rest&&clockOK()&&restSchedFor===S.rest.end&&restNodes.length>0&&audioDrift()<0.35)}
+function guardOne(){if(oneNodes.length&&(!actx||actx.state!=='running'||document.visibilityState==='hidden'||Math.abs(actx.currentTime-(oneA0+(Date.now()-oneW0)/1000))>0.3))killNodes(oneNodes)}
+// Pitido inmediato con fecha límite: si no puede sonar a tiempo, no suena (nunca tarde).
+function beepNow(deadline){ensureAudio();const dl=deadline||Date.now()+1500;
+  const go=()=>{if(Date.now()>dl||document.visibilityState==='hidden'||!actx||actx.state!=='running')return;killNodes(oneNodes);
+    if(scheduleTones(0.02,false,oneNodes)){oneW0=Date.now();oneA0=actx.currentTime;setTimeout(guardOne,350)}};
+  if(actx&&actx.state==='running')go();else if(actx){try{const pr=actx.resume();if(pr&&pr.then)pr.then(go,()=>{})}catch(e){}}}
 function flash(){const f=document.createElement('div');f.className='flash';f.innerHTML='<span>'+esc(tr('¡A la siguiente serie!'))+'</span>';document.body.appendChild(f);setTimeout(()=>f.remove(),2600);f.addEventListener('click',()=>f.remove())}
 let wake=null;
 async function requestWake(){try{if(S.active&&S.settings.keepAwake!==false&&navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){wake=null}}
 function releaseWake(){try{wake&&wake.release()}catch(e){}wake=null}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){requestWake();ensureAudio();if(actx&&actx.state==='running')rescheduleRest();render()}else{clearSched();restSchedFor=null}});
+function audioOff(){clearSched();restSchedFor=null;killNodes(oneNodes);keepAlive(false);hW=0}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){hW=0;requestWake();ensureAudio();render()}else audioOff()});
+window.addEventListener('pagehide',audioOff);window.addEventListener('pageshow',()=>{hW=0;ensureAudio()});
 
 /* ---------- Acciones ---------- */
 function replaceEx(id){const a=S.active;const ex=a&&a.exercises[ui.replaceI];if(!ex){closeSheet();return}
@@ -1479,14 +1494,16 @@ document.addEventListener('contextmenu',ev=>{if(RO.on||RO.timer)ev.preventDefaul
 let lastTick=0;
 setInterval(()=>{
   if(S.active){const el=$('#elapsed');if(el)el.textContent=fmtClock(Date.now()-S.active.start)}
+  clockTick();guardOne();const vis=document.visibilityState!=='hidden';keepAlive(!!S.rest&&vis);
   if(!S.rest&&restSchedFor!==null){clearSched();restSchedFor=null}
+  if(restNodes.length&&!clockOK()){clearSched();restSchedFor=null}
   if(S.rest){const left=S.rest.end-Date.now();
     if(left>0){
       if(actx&&actx.state!=='running'&&actx.state!=='closed'&&Date.now()-lastResumeTry>1000){lastResumeTry=Date.now();try{const pr=actx.resume();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
       if(left>120&&!restSoundOK())rescheduleRest();
       renderRest()}
-    else{const late=-left,ok=restSoundOK()||(restSchedFor===S.rest.end&&restNodes.length>0&&audioDrift()<0.35);S.rest=null;restSchedFor=null;lastTick=0;save();renderRest();
-      if(!ok){clearSched();if(late<2500)beepNow()}if(late<2500)flash();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}
+    else{const endAt=S.rest.end,late=-left,ok=restSoundOK();S.rest=null;restSchedFor=null;lastTick=0;save();renderRest();
+      if(!ok){clearSched();if(late<2500&&vis)beepNow(endAt+2500)}if(late<2500)flash();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}
 },250);
 
 render();
