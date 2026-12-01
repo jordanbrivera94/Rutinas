@@ -180,7 +180,7 @@ button.coin:active{background:var(--surface2)}
 .info{position:relative;flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font:italic 700 .8rem/1 Georgia,serif;display:inline-grid;place-items:center;padding:0;vertical-align:middle}
 .info::after{content:'';position:absolute;inset:-9px}
 .dtop{display:flex;align-items:center;gap:10px;margin-top:10px}
-.dtop .big{font-size:2.3rem;font-weight:600;line-height:1}
+.dtop .big{font-size:2.3rem;font-weight:600;line-height:1;white-space:nowrap}
 .gauge{margin:12px 0 0}
 .gtrack{position:relative;height:10px;border-radius:5px;background:var(--surface2)}
 .gfill{position:absolute;top:0;bottom:0;border-radius:5px}
@@ -221,6 +221,11 @@ button.coin:active{background:var(--surface2)}
 .prose{font-size:.95rem}
 .prose p{margin:0 0 10px}.prose ul,.prose ol{margin:0 0 10px;padding-left:20px}.prose li{margin:5px 0}.prose h3{margin:14px 0 6px;font-size:1rem}
 .topics{display:flex;flex-wrap:wrap;gap:6px}
+.k-info{background:var(--accent-soft);color:var(--accent)}
+.fclead{margin:14px 0 2px;color:var(--muted)}
+.fcr{font-size:1.45rem;font-weight:600;line-height:1.2}
+#cvFc{display:block;width:100%;height:180px;margin-top:6px}
+.fcsec{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 
 /* Cartera */
 .phero .price{font-size:2.6rem;font-weight:600;line-height:1.05}
@@ -277,7 +282,7 @@ const RANGES=[['1','24 h'],['7','7 d'],['30','1 m'],['90','3 m'],['365','1 a']];
 function load(){
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!s||typeof s!=='object')s={};
-  s.settings=Object.assign({cur:'usd',theme:'auto',range:'7',ma:true,bb:false,lv:true,key:''},s.settings||{});
+  s.settings=Object.assign({cur:'usd',theme:'auto',range:'7',ma:true,bb:false,lv:true,fh:'7',key:''},s.settings||{});
   s.settings.key=typeof s.settings.key==='string'?s.settings.key:'';
   if(!CURS.some(c=>c[0]===s.settings.cur))s.settings.cur='usd';
   s.favs=Array.isArray(s.favs)?s.favs.filter(x=>typeof x==='string'):['bitcoin','ethereum'];
@@ -669,6 +674,99 @@ function diagnose(dh,dd,db,id){
   if(Sh)D.rsiH=Sh.rsi[Sh.n-1];
   return D;
 }
+/* ================= Pronóstico =================
+   Dos modelos, y los dos se examinan con el último 30 % del historial, que no ven al ajustarse:
+   1) Rango probable: volatilidad GARCH(1,1) (la calma y la agitación tienden a durar) y el reparto real
+      de los movimientos pasados de la moneda (colas gordas incluidas: simulación histórica filtrada).
+   2) Probabilidad de subir: regresión logística con señales de impulso, tendencia, volatilidad y volumen.
+      Si en el examen no mejora a la regla simple («la frecuencia con que suele subir»), se muestra esa
+      frecuencia: el modelo no se inventa una ventaja que no ha demostrado. */
+const FH={
+  '24':{src:'h',H:24,lb:[6,24,72,168],vk:24,label:'24 h',dir:true},
+  '7':{src:'d',H:7,lb:[1,3,7,30],vk:7,label:'7 días',dir:true,btc:true},
+  '30':{src:'d',H:30,label:'30 días',dir:false}
+};
+const meanOf=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
+function logRets(p){const r=new Array(p.length-1);for(let i=1;i<p.length;i++)r[i-1]=Math.log(p[i]/p[i-1])||0;return r}
+function quant(a,q){const s=Float64Array.from(a).sort(),i=(s.length-1)*q,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)}
+/* GARCH(1,1) con varianza objetivo: búsqueda en rejilla de α y β por máxima verosimilitud. */
+function garchFit(r){
+  const n=r.length;let v0=0;for(const x of r)v0+=x*x;v0=v0/n||1e-6;let best=null;
+  for(const a of [.02,.04,.06,.08,.1,.13,.16,.2,.25])for(const b of [.5,.65,.75,.82,.87,.9,.93,.95,.97]){
+    if(a+b>=.995)continue;const w=v0*(1-a-b);let h=v0,ll=0;
+    for(let i=0;i<n;i++){ll-=Math.log(h)+r[i]*r[i]/h;h=w+a*r[i]*r[i]+b*h}
+    if(!best||ll>best.ll)best={a,b,w,v0,ll};
+  }
+  return best;
+}
+/* h[t] = varianza prevista para el movimiento que sigue al precio t (solo usa datos hasta t). */
+function garchFilter(m,r){const h=new Float64Array(r.length+1);h[0]=m.v0;for(let i=0;i<r.length;i++)h[i+1]=m.w+m.a*r[i]*r[i]+m.b*h[i];return h}
+/* Varianza acumulada de los próximos H movimientos (la volatilidad vuelve poco a poco a su nivel normal). */
+function varSum(m,h1,H){const ph=m.a+m.b,d=h1-m.v0;let s=0,f=1;for(let k=0;k<H;k++){s+=m.v0+f*d;f*=ph}return Math.max(s,1e-12)}
+function volModel(R,to){const m=garchFit(R.slice(0,to));return {m,h:garchFilter(m,R)}}
+function rangeForecast(p,H){
+  const n=p.length;if(n<H*3+80)return null;
+  const R=logRets(p),s=Math.floor(n*.7),zAt=(vm,t)=>Math.log(p[t+H]/p[t])/Math.sqrt(varSum(vm.m,vm.h[t],H));
+  const qs=(vm,a,b)=>{const z=[];for(let t=a;t<=b&&t+H<n;t++)z.push(zAt(vm,t));const md=quant(z,.5);return {md,q:[.1,.25,.75,.9].map(x=>quant(z,x)-md)}};
+  // Examen: modelo y reparto ajustados solo con el 70 % inicial; se cuenta cuántas veces el precio cayó dentro.
+  const vT=volModel(R,s-1),QT=qs(vT,20,s-H-1);let in80=0,in50=0,cnt=0;
+  for(let t=s;t<n-H;t++){const z=zAt(vT,t)-QT.md;cnt++;if(z>=QT.q[0]&&z<=QT.q[3])in80++;if(z>=QT.q[1]&&z<=QT.q[2])in50++}
+  // Pronóstico con todo el historial.
+  const vm=volModel(R,R.length),Q=qs(vm,20,n-H-1),last=p[n-1],hl=vm.h[n-1],cone=[];
+  for(let k=1;k<=H;k++){const sd=Math.sqrt(varSum(vm.m,hl,k));cone.push(Q.q.map(x=>last*Math.exp(x*sd)))}
+  const e=cone[H-1];
+  return {cone,lo80:e[0],lo50:e[1],hi50:e[2],hi80:e[3],cov80:cnt?in80/cnt:null,cov50:cnt?in50/cnt:null,nTest:cnt,eff:cnt/H,
+    volNow:Math.sqrt(hl),volNormal:Math.sqrt(vm.m.v0),R,vm};
+}
+function fcFeatures(S,t,cfg,vm,btc){
+  const p=S.p,sd=Math.sqrt(vm.h[t]);if(!(sd>0))return null;const f=[];
+  for(const L of cfg.lb){if(t<L)return null;f.push(Math.log(p[t]/p[t-L])/(sd*Math.sqrt(L)))}
+  const r=S.rsi[t],hh=S.hist[t],m50=maOf(S,50)[t];if(r==null||hh==null||m50==null)return null;
+  f.push((r-50)/50,hh/(p[t]*sd),Math.log(p[t]/m50)/(sd*Math.sqrt(50)),Math.log(vm.h[t]/vm.m.v0));
+  const a=meanV(S,t-cfg.vk+1,t),b=meanV(S,t-4*cfg.vk+1,t-cfg.vk);f.push(a>0&&b>0?Math.log(a/b):0);
+  if(btc){const x=valueAt(btc,S.t[t]),y=valueAt(btc,S.t[t]-7*864e5);f.push(x>0&&y>0?Math.log(x/y):0)}
+  return f;
+}
+/* Regresión logística con regularización L2 (descenso de gradiente sobre variables estandarizadas). */
+function fitLogit(X,y,lambda=.05,iters=250,lr=.5){
+  const n=X.length,d=X[0].length,mu=new Array(d).fill(0),sg=new Array(d).fill(0);
+  for(const x of X)for(let j=0;j<d;j++)mu[j]+=x[j]/n;
+  for(const x of X)for(let j=0;j<d;j++)sg[j]+=(x[j]-mu[j])**2/n;
+  for(let j=0;j<d;j++)sg[j]=Math.sqrt(sg[j])||1;
+  const st=x=>x.map((v,j)=>clamp((v-mu[j])/sg[j],-4,4)),Z=X.map(st),pos=y.reduce((a,c)=>a+c,0);
+  const w=new Array(d).fill(0);let b=Math.log((pos+1)/(n-pos+1));
+  for(let it=0;it<iters;it++){
+    const gw=new Array(d).fill(0);let gb=0;
+    for(let i=0;i<n;i++){const z=Z[i];let s=b;for(let j=0;j<d;j++)s+=w[j]*z[j];const e=1/(1+Math.exp(-s))-y[i];gb+=e;for(let j=0;j<d;j++)gw[j]+=e*z[j]}
+    for(let j=0;j<d;j++)w[j]-=lr*(gw[j]/n+lambda*w[j]);b-=lr*gb/n;
+  }
+  return x=>{const z=st(x);let s=b;for(let j=0;j<d;j++)s+=w[j]*z[j];return 1/(1+Math.exp(-s))};
+}
+function dirForecast(S,cfg,btc){
+  const p=S.p,n=S.n,H=cfg.H,R=logRets(p),warm=Math.max(60,Math.max(...cfg.lb)+5,4*cfg.vk+5);
+  if(n-H-warm<200)return null;
+  const s=Math.floor(n*.7);
+  const rows=(vm,a,b)=>{const X=[],Y=[];for(let t=a;t<=b&&t+H<n;t++){const f=fcFeatures(S,t,cfg,vm,btc);if(f){X.push(f);Y.push(p[t+H]>p[t]?1:0)}}return {X,Y}};
+  // Examen: se entrena hasta s−H (para que ningún resultado conocido se cuele en la prueba) y se prueba desde s.
+  const vT=volModel(R,s-1),tr=rows(vT,warm,s-H-1),te=rows(vT,s,n-1-H);
+  if(tr.X.length<120||te.X.length<40)return null;
+  const mT=fitLogit(tr.X,tr.Y),base=meanOf(tr.Y);let bm=0,bb=0,acc=0,accB=0;
+  te.X.forEach((x,i)=>{const pr=mT(x),y=te.Y[i];bm+=(pr-y)**2;bb+=(base-y)**2;acc+=(pr>.5)===(y===1)?1:0;accB+=(base>.5)===(y===1)?1:0});
+  const nt=te.X.length,bss=bb>0?1-bm/bb:0,eff=nt/H;
+  // Ventaja exigida: más alta cuantos menos casos independientes tiene el examen.
+  const need=Math.max(.02,1/eff),k=eff<10||acc/nt<accB/nt+.02?0:clamp((bss-need)/need,0,1);
+  const vm=volModel(R,R.length),all=rows(vm,warm,n-1-H),mA=fitLogit(all.X,all.Y),baseA=meanOf(all.Y),fNow=fcFeatures(S,n-1,cfg,vm,btc);
+  const pm=fNow?mA(fNow):baseA;
+  return {p:baseA+k*(pm-baseA),pModel:pm,base:baseA,bss,need,k,acc:acc/nt,accBase:accB/nt,nTest:nt,eff};
+}
+function forecast(dh,dd,db,id,key){
+  const cfg=FH[key],d=cfg.src==='h'?dh:dd;if(!d||d.p.length<120)return null;
+  const S=mkSeries(d),rg=rangeForecast(d.p,cfg.H);if(!rg)return null;
+  const out={key,cfg,price:d.p[d.p.length-1],range:rg,hist:d};
+  if(cfg.dir)out.dir=dirForecast(S,cfg,cfg.btc&&id!=='bitcoin'&&db?db:null);
+  return out;
+}
+
 const KLAB={up:'Alcista',down:'Bajista',flat:'Neutral',warn:'Atención'};
 const KICO={up:'▲',down:'▼',flat:'●',warn:'!'};
 
@@ -1006,12 +1104,81 @@ function relCard(D){
     <p class="note" style="margin:6px 0 0">Comprobado con el historial de esta moneda. El pasado no garantiza el futuro.</p></div>`;
 }
 
+/* ---------- Pronóstico: vista ---------- */
+const fcMemo=new Map();
+/* El cálculo tarda unas décimas: se hace fuera del pintado y se repinta al terminar. */
+function getForecast(id,key,compute=true){
+  const dh=cached(P.chart(id,'90')),dd=cached(P.chart(id,'365')),db=id==='bitcoin'?null:cached(P.chart('bitcoin','365'));
+  const k=id+'|'+cur()+'|'+key,m=fcMemo.get(k);
+  if(m&&m.dh===dh&&m.dd===dd&&m.db===db)return m.F;
+  if(!compute)return null;
+  if(!(FH[key].src==='h'?dh:dd))return null;
+  if(m&&m.pending)return {pending:true};
+  fcMemo.set(k,{pending:true});
+  setTimeout(()=>{let F=null;try{F=forecast(dh,dd,db,id,key)}catch(e){F=null}fcMemo.set(k,{dh,dd,db,F});queueRender()},30);
+  return {pending:true};
+}
+const tint=(v,a)=>`color-mix(in srgb,var(${v}) ${a}%,transparent)`;
+function fcCard(id){
+  const key=FH[S.settings.fh]?S.settings.fh:'7',cfg=FH[key],F=getForecast(id,key);
+  const chips=`<div class="chips" role="group" aria-label="Plazo del pronóstico" style="margin-top:10px">${['24','7','30'].map(k=>`<button class="chip${k===key?' on':''}" data-act="fh" data-k="${k}" aria-pressed="${k===key}">${FH[k].label}</button>`).join('')}</div>`;
+  let b;
+  if(F&&F.pending)b='<p class="muted">Calculando…</p>';
+  else if(!F){const busy=loading(P.chart(id,cfg.src==='h'?'90':'365'));b=`<p class="muted">${busy||!R.err?(cached(P.chart(id,cfg.src==='h'?'90':'365'))?'No hay historial suficiente para pronosticar.':'Cargando el historial…'):esc(errText())}</p>`}
+  else{
+    const r=F.range,p0=F.price,ratio=r.volNow/r.volNormal;
+    b=`<p class="fclead">Dentro de ${cfg.label}, lo más probable es que esté entre</p>
+      <div class="fcr"><b class="num-t">${money(r.lo80)}</b> <span class="muted">y</span> <b class="num-t">${money(r.hi80)}</b></div>
+      <div class="muted small">80 % de probabilidad · ${pct((r.lo80/p0-1)*100)} / ${pct((r.hi80/p0-1)*100)} · con un 50 %: ${money(r.lo50)} – ${money(r.hi50)}</div>
+      <div class="legend" style="margin-top:12px"><span><i class="lk" style="background:var(--s1)"></i>Precio</span><span><i class="lk box" style="background:${tint('--s1',30)}"></i>50 % probable</span><span><i class="lk box" style="background:${tint('--s1',14)}"></i>80 % probable</span></div>
+      <canvas id="cvFc" role="img" aria-label="Cono de previsión a ${cfg.label}: entre ${esc(money(r.lo80))} y ${esc(money(r.hi80))} con un 80 % de probabilidad"></canvas>
+      <p class="small" style="margin:8px 0 0">${ratio>1.3?`Ahora está más agitada de lo normal (×${num(ratio,1)}): por eso el rango es ancho.`:ratio<.77?'Ahora está más tranquila de lo normal: el rango es estrecho, pero las calmas a menudo terminan con un movimiento fuerte.':'Su agitación está en niveles normales para esta moneda.'}</p>`;
+    if(!cfg.dir)b+='<div class="fcsec"><b>Dirección</b><p class="small muted" style="margin:4px 0 0">A 30 días solo se pronostica el rango: no hay historial suficiente para examinar si acierta la dirección.</p></div>';
+    else if(!F.dir)b+='<div class="fcsec"><b>Dirección</b><p class="small muted" style="margin:4px 0 0">Sin historial suficiente para pronosticar la dirección.</p></div>';
+    else{
+      const d=F.dir,pu=d.p*100,adv=d.k>0,c=pu>=50?'var(--up)':'var(--down)';
+      if(adv)b+=`<div class="fcsec"><div class="row between" style="flex-wrap:wrap;gap:4px"><b>Probabilidad de que suba</b><span class="tag k-info" style="margin:0">Ventaja pequeña</span></div>
+        <div class="dtop" style="margin-top:6px"><span class="big num-t" style="font-size:2rem">${num(pu,0)} %</span><span class="muted small">de que suba · ${num(100-pu,0)} % de que baje</span></div>
+        <div class="gauge" role="img" aria-label="${num(pu,0)} % de probabilidad de que suba"><div class="gtrack"><span class="gfill" style="left:${Math.min(50,pu)}%;width:${Math.abs(pu-50)}%;background:${c}"></span><span class="gmid"></span><span class="gdot" style="left:${pu}%;background:${c}"></span></div><div class="gscale"><span>0 %</span><span>50 %</span><span>100 %</span></div></div>
+        <p class="small" style="margin:8px 0 0">En el examen acertó la dirección el ${pct1(d.acc*100)} de las veces, frente al ${pct1(d.accBase*100)} de la regla simple («lo que suele pasar»). Aun así puede ser casualidad.</p></div>`;
+      else b+=`<div class="fcsec"><div class="row between" style="flex-wrap:wrap;gap:4px"><b>¿Subirá o bajará?</b><span class="tag k-flat" style="margin:0">Sin ventaja demostrada</span></div>
+        <p class="fcr" style="font-size:1.15rem;margin:6px 0 0">No se puede saber mejor que al azar</p>
+        <p class="small" style="margin:6px 0 0">En el examen, el modelo acertó la dirección el ${pct1(d.acc*100)} de las veces, igual o casi igual que la regla simple (${pct1(d.accBase*100)}). Como referencia, en el periodo analizado subió en el ${pct1(d.base*100)} de los periodos de ${cfg.label}, pero eso no dice nada fiable sobre el siguiente.</p></div>`;
+    }
+    b+=`<div class="fcsec"><b>Examen con datos que no vio</b><p class="small" style="margin:4px 0 0">Rango del 80 %: el precio quedó dentro el ${pct1(r.cov80*100)} de las veces; el del 50 %, el ${pct1(r.cov50*100)}${r.eff<10?' (pocos casos independientes: tómalo con cautela)':''}.${F.dir?` Dirección: ${num(F.dir.nTest,0)} casos.`:''}</p></div>
+      <p class="note" style="margin:10px 0 0">Una probabilidad, no una certeza. Las noticias y los sustos repentinos no se pueden prever.</p>`;
+  }
+  return `<div class="card"><div class="hrow"><h2 class="grow">Pronóstico</h2>${infoBtn('forecast','Cómo funciona el pronóstico')}</div>${chips}${b}</div>`;
+}
+function drawCone(){
+  const cv=$('#cvFc');if(!cv||!R.detail)return;
+  const key=FH[S.settings.fh]?S.settings.fh:'7',F=getForecast(R.detail,key,false);if(!F||F.pending)return;
+  const C=css(),{ctx,w,h}=prep(cv),H=F.cfg.H,hp=F.hist.p,ht=F.hist.t,M=Math.min(hp.length,Math.round(H*2.4)+1);   // el futuro ocupa ~30 % del ancho
+  const past=hp.slice(hp.length-M),pt=ht.slice(ht.length-M),cone=F.range.cone,n=M+H,last=past[M-1];
+  let mn=Math.min(...past,...cone.map(c=>c[0])),mx=Math.max(...past,...cone.map(c=>c[3]));const pad=(mx-mn)*.06||mx*.01;mn-=pad;mx+=pad;
+  const tk=niceTicks(mn,mx,4),fm=axisFmt(tk.step);
+  ctx.font=`500 11px ${C.font}`;const pr=Math.max(40,...tk.t.map(t=>ctx.measureText(fm(t)).width))+14;
+  const top=8,bot=22,L=4,Rr=w-pr,Hh=h-top-bot,X=i=>L+i*(Rr-L)/(n-1),Y=v=>top+Hh-(v-mn)/(mx-mn)*Hh;
+  ctx.textBaseline='middle';ctx.lineWidth=1;
+  for(const t of tk.t){const y=Math.round(Y(t))+.5;if(y<top-1||y>top+Hh+1)continue;ctx.strokeStyle=C.grid;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(Rr,y);ctx.stroke();ctx.fillStyle=C.ink;ctx.textAlign='left';ctx.fillText(fm(t),Rr+8,y)}
+  const band=(lo,hi,a)=>{ctx.beginPath();ctx.moveTo(X(M-1),Y(last));for(let k=0;k<H;k++)ctx.lineTo(X(M+k),Y(cone[k][hi]));for(let k=H-1;k>=0;k--)ctx.lineTo(X(M+k),Y(cone[k][lo]));ctx.closePath();ctx.fillStyle=hexA(C.s1,a);ctx.fill()};
+  band(0,3,.14);band(1,2,.3);
+  const xn=Math.round(X(M-1))+.5;ctx.strokeStyle=C.axis;ctx.beginPath();ctx.moveTo(xn,top);ctx.lineTo(xn,top+Hh);ctx.stroke();
+  ctx.strokeStyle=hexA(C.s1,.55);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(M-1),Y(last));ctx.lineTo(X(n-1),Y(last));ctx.stroke();
+  ctx.strokeStyle=C.s1;ctx.lineWidth=2;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();past.forEach((v,i)=>ctx[i?'lineTo':'moveTo'](X(i),Y(v)));ctx.stroke();
+  dot(ctx,X(M-1),Y(last),C.s1,C.surf);
+  ctx.fillStyle=C.ink;ctx.textBaseline='alphabetic';ctx.font=`500 11px ${C.font}`;
+  const f=key==='24'?(t=>df('hm',{hour:'2-digit',minute:'2-digit'}).format(new Date(t))):(t=>df('dm',{day:'numeric',month:'short'}).format(new Date(t)));
+  ctx.textAlign='left';ctx.fillText(f(pt[0]),L,h-6);ctx.textAlign='center';ctx.fillText('Ahora',xn,h-6);ctx.textAlign='right';ctx.fillText(`+${F.cfg.label}`,Rr,h-6);
+}
+
 /* ---------- Explicaciones (botones «i») ---------- */
 const INFO={
   guide:['Cómo analizar una moneda',`
 <p>Un orden sencillo para leer la pantalla de cada moneda:</p>
 <ol>
 <li><b>Diagnóstico.</b> ¿Coinciden los tres plazos? Si los tres dicen lo mismo, la imagen es clara. Si el largo plazo es alcista y el corto bajista, suele ser una corrección dentro de una subida; al revés, un rebote dentro de una bajada.</li>
+<li><b>Pronóstico.</b> El rango del 80 % te dice qué movimiento es normal en el plazo elegido. Fíjate en si la probabilidad de subir tiene «ventaja» o no: casi nunca la tiene, y es normal.</li>
 <li><b>¿Es fiable?</b> Mira si en esta moneda lecturas parecidas acertaron más que el azar. Si dice «No se distingue del azar», dale poco peso al diagnóstico.</li>
 <li><b>Niveles clave.</b> Los soportes y resistencias te dicen cuánto margen hay hasta el siguiente obstáculo. Son buenos sitios para poner alertas.</li>
 <li><b>Riesgo.</b> El movimiento diario típico te dice cuánto puede moverse en un día normal. Una moneda que se mueve un ±8 % al día puede caer un 30 % en una mala semana.</li>
@@ -1100,6 +1267,18 @@ const INFO={
 <li><b>Pocos casos:</b> no hay historial suficiente para juzgar.</li>
 </ul>
 <p class="note">Límites: solo usa los últimos 90 días (por horas) y el último año (diario), los casos se solapan entre sí y el pasado no garantiza el futuro. El largo plazo no se comprueba porque haría falta mucho más historial.</p>`],
+  forecast:['Cómo funciona el pronóstico',`
+<p><b>Nadie puede predecir con exactitud el precio de una criptomoneda.</b> Si un método sencillo lo consiguiera, todo el mundo lo usaría y dejaría de funcionar. Lo que sí se puede estimar bastante bien es <b>cuánto se va a mover</b>; la dirección, apenas.</p>
+<h3>1. Rango probable</h3>
+<p>Un modelo de volatilidad (GARCH) aprovecha que la calma y la agitación tienden a durar: si los últimos días han sido movidos, el rango se ensancha, y con el tiempo vuelve a lo normal. El tamaño de los movimientos se toma del historial real de la moneda, con sus sustos incluidos. El resultado es entre qué precios estará con un 50 % y un 80 % de probabilidad.</p>
+<h3>2. Probabilidad de subir</h3>
+<p>Una regresión logística aprende del historial de la moneda qué combinaciones de impulso, tendencia, RSI, MACD, volatilidad y volumen (y, a 7 días, lo que ha hecho Bitcoin) precedieron a subidas o bajadas.</p>
+<h3>3. Examen</h3>
+<p>Los dos modelos se ajustan con el 70 % más antiguo del historial y se examinan con el 30 % más reciente, que no vieron. Si el de dirección no acierta claramente más que la regla simple («lo que suele pasar»), la app muestra esa frecuencia en su lugar con la etiqueta «Sin ventaja demostrada».</p>
+<ul><li><b>Rango bien calibrado:</b> en el examen, el precio debería quedar dentro del rango del 80 % unas 8 de cada 10 veces.</li><li><b>Dirección:</b> en cripto, acertar un 55 % de las veces ya es mucho. Desconfía de cualquiera que prometa más.</li></ul>
+<h3>Cómo usarlo</h3>
+<ul><li>Para saber qué movimiento es normal: si el precio sale del rango del 80 %, está pasando algo fuera de lo habitual.</li><li>Para poner alertas: al crear una, tienes los límites del rango a 7 días como atajo.</li><li>Para el tamaño: un rango muy ancho significa más riesgo.</li></ul>
+<p class="note">Datos: 90 días por horas (24 h) y 1 año diario (7 y 30 días). No es asesoramiento financiero.</p>`],
   chart:['Cómo leer la gráfica',`
 <ul>
 <li><b>Línea azul:</b> el precio. Toca o arrastra sobre la gráfica para ver los valores de cada momento.</li>
@@ -1109,7 +1288,7 @@ const INFO={
 <li><b>Periodo:</b> 24 h usa un punto cada 5 minutos; 7 d, 1 m y 3 m, uno por hora; 1 año, uno por día.</li>
 </ul>`]
 };
-const TOPICS=[['guide','Cómo analizar'],['diag','Diagnóstico'],['ma','Medias'],['rsi','RSI'],['macd','MACD'],['bb','Bollinger'],['vol','Volumen'],['levels','Niveles'],['risk','Riesgo'],['rs','Frente a Bitcoin'],['rel','Fiabilidad']];
+const TOPICS=[['guide','Cómo analizar'],['diag','Diagnóstico'],['forecast','Pronóstico'],['ma','Medias'],['rsi','RSI'],['macd','MACD'],['bb','Bollinger'],['vol','Volumen'],['levels','Niveles'],['risk','Riesgo'],['rs','Frente a Bitcoin'],['rel','Fiabilidad']];
 function openInfo(k){
   const x=INFO[k];if(!x)return;
   const html=`<div class="row"><h2 class="grow">${esc(x[0])}</h2><button class="icon-btn" data-act="closeSheet" aria-label="Cerrar">${ic('close')}</button></div>
@@ -1136,6 +1315,7 @@ function vDetail(){
   <div class="hero"><span class="price num-t">${money(price)}</span>${x?chg(x.ch24,' <span class="muted">24 h</span>'):''}</div>
   ${staleBanner(P.chart(id,src))}
   ${diagCard(D,id)}
+  ${fcCard(id)}
   <div class="chips" role="group" aria-label="Periodo">${RANGES.map(([k,l])=>`<button class="chip${days===k?' on':''}" data-act="range" data-k="${k}" aria-pressed="${days===k}">${l}</button>`).join('')}</div>
   <div class="card chartcard">
     <div class="row between" style="flex-wrap:wrap;gap:8px">
@@ -1280,7 +1460,7 @@ function render(fromData){
   const html=R.detail?vDetail():R.tab==='portfolio'?vPortfolio():R.tab==='alerts'?vAlerts():vMarket();
   view.innerHTML=html;
   renderTabs();
-  if(R.detail){drawCharts();bindChart()}
+  if(R.detail){drawCharts();bindChart();drawCone()}
   if(R.sheet&&R.sheetLive)R.sheetLive();
 }
 function renderTabs(){
@@ -1408,7 +1588,8 @@ function alertSheet(){
     <label class="field"><span class="label">Avisarme cuando llegue a (${esc(cur().toUpperCase())})</span><input id="aPrice" inputmode="decimal" autocomplete="off" value="${esc(f.target)}" placeholder="Precio"></label>
     <div class="seg">${[-10,-5,5,10].map(v=>`<button class="chip" data-act="aPct" data-v="${v}">${v>0?'+':'−'}${Math.abs(v)} %</button>`).join('')}</div>
     ${(()=>{const D=f.coin&&getDiag(f.coin);if(!D)return '';const L=[...D.levels.sup.map(c=>['Soporte',c.v]),...D.levels.res.map(c=>['Resistencia',c.v])];
-      return L.length?`<div class="field"><span class="label">Niveles clave</span><div class="seg">${L.map(([l,v])=>`<button class="chip" data-act="aSet" data-v="${v}">${l} ${esc(money(v))}</button>`).join('')}</div></div>`:''})()}
+      const F=getForecast(f.coin,'7',false);if(F&&F.range)L.push(['Límite bajo 7 d',F.range.lo80],['Límite alto 7 d',F.range.hi80]);
+      return L.length?`<div class="field"><span class="label">Atajos: niveles y rango probable</span><div class="seg">${L.map(([l,v])=>`<button class="chip" data-act="aSet" data-v="${v}">${l} ${esc(money(v))}</button>`).join('')}</div></div>`:''})()}
     <div class="banner" style="background:var(--surface2)"><span class="grow" id="aInfo">Elige una moneda.</span></div>
     <div class="sheet-foot"><button class="btn" data-act="closeSheet">Cancelar</button><button class="btn primary" data-act="saveAlert">Guardar alerta</button></div>`,alertLive);
 }
@@ -1505,6 +1686,7 @@ const ACT={
   alertAt(b){newAlert(b.dataset.id,Number(b.dataset.v))},
   aSet(b){R.form.target=plain(Number(b.dataset.v));$('#aPrice').value=R.form.target;alertLive()},
   info(b){openInfo(b.dataset.k)},
+  fh(b){S.settings.fh=b.dataset.k;save();render()},
   aPct(b){const f=R.form,p=f.coin&&priceOf(f.coin);if(!p)return toast('Elige una moneda primero');f.target=plain(p.p*(1+Number(b.dataset.v)/100));$('#aPrice').value=f.target;alertLive()},
   saveAlert(){saveAlert()},
   delAlert(b){S.alerts=S.alerts.filter(a=>a.id!==b.dataset.id);save();render();toast('Alerta borrada')},
@@ -1549,8 +1731,8 @@ document.addEventListener('change',e=>{
       catch(err){toast('Ese archivo no es una copia válida')}};fr.readAsText(t.files[0]);t.value='';
   }
 });
-let rzT=0;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(R.detail)drawCharts()},80)});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(R.detail)drawCharts()});
+let rzT=0;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(R.detail){drawCharts();drawCone()}},80)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(R.detail){drawCharts();drawCone()}});
 
 /* Revisión periódica: datos de la vista actual + alertas (cada minuto con la app visible). */
 function tick(){
