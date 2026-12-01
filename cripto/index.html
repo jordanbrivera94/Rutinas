@@ -26,7 +26,7 @@
   --s1:#257de0;--s2:#f47230;--s3:#00b894;
   --c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647;--c0:#9aa3b1;
   --grid:#e9edf2;--axis:#c2c9d3;--band:rgba(91,102,119,.10);--band-edge:rgba(91,102,119,.45);--zone:rgba(37,125,224,.06);
-  --hist-up:rgba(22,115,58,.55);--hist-down:rgba(200,50,43,.55);
+  --hist-up:rgba(22,115,58,.55);--lvl:#8f98a6;--hist-down:rgba(200,50,43,.55);
   --scrim:rgba(10,14,20,.45);
   --shadow:0 1px 2px rgba(17,23,32,.05),0 3px 12px rgba(17,23,32,.05);
   --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
@@ -41,7 +41,7 @@
   --s1:#338ced;--s2:#e76624;--s3:#00a888;
   --c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263;--c0:#5d6878;
   --grid:#202938;--axis:#3a4556;--band:rgba(143,155,172,.10);--band-edge:rgba(143,155,172,.45);--zone:rgba(51,140,237,.08);
-  --hist-up:rgba(98,211,141,.55);--hist-down:rgba(240,99,91,.55);
+  --hist-up:rgba(98,211,141,.55);--lvl:#56616f;--hist-down:rgba(240,99,91,.55);
   --scrim:rgba(0,0,0,.6);--shadow:0 1px 2px rgba(0,0,0,.35)}}
 :root[data-theme="dark"]{
   color-scheme:dark;
@@ -51,7 +51,7 @@
   --s1:#338ced;--s2:#e76624;--s3:#00a888;
   --c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263;--c0:#5d6878;
   --grid:#202938;--axis:#3a4556;--band:rgba(143,155,172,.10);--band-edge:rgba(143,155,172,.45);--zone:rgba(51,140,237,.08);
-  --hist-up:rgba(98,211,141,.55);--hist-down:rgba(240,99,91,.55);
+  --hist-up:rgba(98,211,141,.55);--lvl:#56616f;--hist-down:rgba(240,99,91,.55);
   --scrim:rgba(0,0,0,.6);--shadow:0 1px 2px rgba(0,0,0,.35)}
 
 html{height:100%;box-sizing:border-box}
@@ -175,6 +175,53 @@ button.coin:active{background:var(--surface2)}
 .note{font-size:.82rem;color:var(--muted)}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
+/* Diagnóstico, niveles, fiabilidad, explicaciones */
+.hrow{display:flex;align-items:center;gap:8px}
+.info{position:relative;flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font:italic 700 .8rem/1 Georgia,serif;display:inline-grid;place-items:center;padding:0;vertical-align:middle}
+.info::after{content:'';position:absolute;inset:-9px}
+.dtop{display:flex;align-items:center;gap:10px;margin-top:10px}
+.dtop .big{font-size:2.3rem;font-weight:600;line-height:1}
+.gauge{margin:12px 0 0}
+.gtrack{position:relative;height:10px;border-radius:5px;background:var(--surface2)}
+.gfill{position:absolute;top:0;bottom:0;border-radius:5px}
+.gmid{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--axis)}
+.gdot{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid var(--surface)}
+.gscale{display:flex;justify-content:space-between;gap:8px;font-size:.74rem;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums}
+.hz3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.hz{background:var(--surface2);border-radius:10px;padding:9px 10px;min-width:0}
+.hz .tl{font-size:.8rem;font-weight:700}
+.hz .hzs{font-size:.74rem;color:var(--muted)}
+.hz .tag{display:inline-block;margin:6px 0 0;text-transform:none;letter-spacing:0;font-size:.76rem;white-space:normal}
+.hz .hzn{font-weight:600;font-variant-numeric:tabular-nums;margin-top:3px}
+.summary{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.summary li{position:relative;padding-left:15px;font-size:.95rem}
+.summary li::before{content:'';position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.ladder{margin-top:8px}
+.lv{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.lv:first-child{border-top:0}
+.lv.now{background:var(--surface2);border:0;border-radius:10px;padding:8px 10px;margin:2px -10px}
+.lv.now+.lv{border-top:0}
+.lvk{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.lvk.res{color:var(--down)}.lvk.sup{color:var(--up)}
+.lvv{display:flex;flex-direction:column;min-width:0}
+.lvd{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;font-size:.92rem}
+.icon-btn.sm{width:36px;height:36px}
+.icon-btn.sm svg{width:18px;height:18px}
+.rtrack{position:relative;height:8px;border-radius:4px;background:var(--surface2);margin:8px 9px 0}
+.rfill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent-soft)}
+.rdot{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--accent);border:3px solid var(--surface)}
+.relb{padding:12px 0 4px;border-top:1px solid var(--line);margin-top:10px}
+.cmp{display:grid;grid-template-columns:auto minmax(0,1fr) 3.4em;gap:6px 10px;align-items:center;font-size:.82rem;margin-top:10px;color:var(--muted)}
+.cmp b{color:var(--fg);text-align:right;font-variant-numeric:tabular-nums}
+.cmp .track{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden;display:block}
+.cmp .bar{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--s1)}
+.cmp .bar.base{background:var(--c0)}
+.sig .d .info{margin-left:4px;width:20px;height:20px;font-size:.7rem}
+.ptitle .info{width:20px;height:20px;font-size:.7rem}
+.prose{font-size:.95rem}
+.prose p{margin:0 0 10px}.prose ul,.prose ol{margin:0 0 10px;padding-left:20px}.prose li{margin:5px 0}.prose h3{margin:14px 0 6px;font-size:1rem}
+.topics{display:flex;flex-wrap:wrap;gap:6px}
+
 /* Cartera */
 .phero .price{font-size:2.6rem;font-weight:600;line-height:1.05}
 .segbar{display:flex;gap:2px;height:28px;margin:4px 0 12px}
@@ -230,7 +277,7 @@ const RANGES=[['1','24 h'],['7','7 d'],['30','1 m'],['90','3 m'],['365','1 a']];
 function load(){
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!s||typeof s!=='object')s={};
-  s.settings=Object.assign({cur:'usd',theme:'auto',range:'7',ma:true,bb:false,key:''},s.settings||{});
+  s.settings=Object.assign({cur:'usd',theme:'auto',range:'7',ma:true,bb:false,lv:true,key:''},s.settings||{});
   s.settings.key=typeof s.settings.key==='string'?s.settings.key:'';
   if(!CURS.some(c=>c[0]===s.settings.cur))s.settings.cur='usd';
   s.favs=Array.isArray(s.favs)?s.favs.filter(x=>typeof x==='string'):['bitcoin','ethereum'];
@@ -327,7 +374,7 @@ function saveDisk(){
   for(const k of keys){
     const g=k.includes('/market_chart')?'chart':k.startsWith('/simple/')?'/simple/':k.startsWith('/coins/markets')&&k.includes('ids=')?'ids':null;
     if(!g)continue;cnt[g]=(cnt[g]||0)+1;
-    if(cnt[g]>({chart:5,'/simple/':3,ids:6})[g])delete disk[k];
+    if(cnt[g]>({chart:8,'/simple/':3,ids:6})[g])delete disk[k];
   }
   try{localStorage.setItem(CKEY,JSON.stringify(disk))}
   catch(e){for(const k of Object.keys(disk))if(k.includes('/market_chart'))delete disk[k];try{localStorage.setItem(CKEY,JSON.stringify(disk))}catch(e2){}}
@@ -372,7 +419,8 @@ const mapCoins=d=>Array.isArray(d)?d.map(trimCoin):[];
 const mapChart=d=>{
   const p=(d&&d.prices)||[],v=(d&&d.total_volumes)||[];
   const vm=new Map(v.map(x=>[x[0],x[1]]));
-  return {t:p.map(x=>x[0]),p:p.map(x=>x[1]),v:p.map((x,i)=>vm.get(x[0])??(v[i]?v[i][1]:null))};
+  const r=(x,d)=>x==null?null:+(+x).toPrecision(d);
+  return {t:p.map(x=>x[0]),p:p.map(x=>r(x[1],7)),v:p.map((x,i)=>r(vm.get(x[0])??(v[i]?v[i][1]:null),4))};
 };
 const mapGlobal=d=>{const g=(d&&d.data)||{};return {cap:g.total_market_cap||{},vol:g.total_volume||{},btc:g.market_cap_percentage&&g.market_cap_percentage.btc,eth:g.market_cap_percentage&&g.market_cap_percentage.eth,ch24:g.market_cap_change_percentage_24h_usd}};
 
@@ -387,7 +435,7 @@ const P={
   search:q=>`/search?query=${encodeURIComponent(q)}`
 };
 const TTL={markets:90e3,global:300e3,coin:90e3,prices:55e3,fx:3600e3};
-const chartTTL=d=>d==='1'?120e3:d==='7'?600e3:1800e3;
+const chartTTL=s=>s==='1'?120e3:s==='90'?600e3:1800e3;
 
 const meta={};
 function remember(list){for(const c of list||[])if(c&&c.id)meta[c.id]={id:c.id,name:c.name,symbol:c.symbol,image:c.image||c.large||c.thumb||''}}
@@ -439,12 +487,18 @@ function rsi(a,n=14){
 }
 function boll(a,n=20,k=2){const m=sma(a,n),u=[],lo=[];for(let i=0;i<a.length;i++){if(m[i]==null){u.push(null);lo.push(null);continue}let s=0;for(let j=i-n+1;j<=i;j++)s+=(a[j]-m[i])**2;const sd=Math.sqrt(s/n);u.push(m[i]+k*sd);lo.push(m[i]-k*sd)}return {m,u,lo}}
 function macd(a){const f=ema(a,12),s=ema(a,26);const m=a.map((_,i)=>f[i]!=null&&s[i]!=null?f[i]-s[i]:null);const sg=ema(m,9);return {m,s:sg,h:m.map((v,i)=>v!=null&&sg[i]!=null?v-sg[i]:null)}}
-const indCache=new WeakMap();
-function indicators(d){
-  let x=indCache.get(d);if(x)return x;
-  const p=d.p,b=boll(p),mc=macd(p);
-  x={sma20:sma(p,20),sma50:sma(p,50),bbU:b.u,bbM:b.m,bbL:b.lo,rsi:rsi(p),macd:mc.m,sig:mc.s,hist:mc.h};
-  indCache.set(d,x);return x;
+/* Gráfica: 24 h usa datos de 5 min; 7 d, 1 m y 3 m salen de la misma serie horaria de 90 días; 1 año, de la diaria.
+   Los indicadores se calculan sobre la serie completa y luego se recorta, así las medias ya vienen «calentadas». */
+const srcOf=days=>days==='1'?'1':days==='365'?'365':'90';
+const viewMemo=new WeakMap();
+function chartView(id,days){
+  const d=cached(P.chart(id,srcOf(days)));if(!d||d.p.length<2)return null;
+  let m=viewMemo.get(d);if(!m){m={};viewMemo.set(d,m)}if(m[days])return m[days];
+  const ma=days==='365'?[50,200]:[20,50],b=boll(d.p),mc=macd(d.p);
+  let s=0;if(days==='7'||days==='30'){const cut=d.t[d.t.length-1]-Number(days)*864e5;s=Math.max(0,d.t.findIndex(t=>t>=cut))}
+  const sl=a=>s?a.slice(s):a;
+  return m[days]={t:sl(d.t),p:sl(d.p),v:sl(d.v),ma,
+    ind:{maS:sl(sma(d.p,ma[0])),maL:sl(sma(d.p,ma[1])),bbU:sl(b.u),bbM:sl(b.m),bbL:sl(b.lo),rsi:sl(rsi(d.p)),macd:sl(mc.m),sig:sl(mc.s),hist:sl(mc.h)}};
 }
 function stepMs(d){const n=d.t.length;return n>1?(d.t[n-1]-d.t[0])/(n-1):0}
 function grainLabel(d){const s=stepMs(d);return s<20*60e3?'5 min':s<3*3600e3?'1 h':'1 día'}
@@ -457,20 +511,20 @@ function periodStats(d){
   const st=stepMs(d);const vol=st?sd*Math.sqrt(365*864e5/st)*100:null;
   return {ch:(p[n-1]/p[0]-1)*100,hi,lo,hiT:d.t[hiI],loT:d.t[loI],mdd:mdd*100,vol};
 }
-/* Lectura automática: cada señal es up (alcista), down (bajista), flat (neutral) o warn (atención). */
-function signals(d,ind){
-  const n=d.p.length-1,p=d.p[n],out=[];
-  const crossAgo=(a,b)=>{for(let i=n;i>0;i--){if(a[i-1]==null||b[i-1]==null)return null;if((a[i]-b[i]>0)!==(a[i-1]-b[i-1]>0))return d.t[n]-d.t[i]}return null};
-  const s20=ind.sma20[n],s50=ind.sma50[n];
-  if(s50!=null){
-    const df=(p/s50-1)*100;
-    out.push({k:df>0.5?'up':df<-0.5?'down':'flat',t:'Tendencia',v:`${pct(df)} vs MM 50`,
-      d:df>0.5?'El precio está por encima de su media móvil de 50 periodos: tendencia alcista.':df<-0.5?'El precio está por debajo de su media móvil de 50 periodos: tendencia bajista.':'El precio está pegado a su media de 50: sin tendencia clara.',score:true});
+/* Indicadores del periodo de la gráfica: cada uno es up (alcista), down (bajista), flat (neutral) o warn (atención). */
+function signals(w){
+  const ind=w.ind,[a,b]=w.ma,n=w.p.length-1,p=w.p[n],out=[];
+  const crossAgo=(x,y)=>{for(let i=n;i>0;i--){if(x[i-1]==null||y[i-1]==null)return null;if((x[i]-y[i]>0)!==(x[i-1]-y[i-1]>0))return w.t[n]-w.t[i]}return null};
+  const sS=ind.maS[n],sL=ind.maL[n];
+  if(sL!=null){
+    const df=(p/sL-1)*100;
+    out.push({key:'ma',k:df>0.5?'up':df<-0.5?'down':'flat',t:'Tendencia',v:`${pct(df)} vs MM ${b}`,
+      d:df>0.5?`El precio está por encima de su media de ${b} periodos: tendencia alcista.`:df<-0.5?`El precio está por debajo de su media de ${b} periodos: tendencia bajista.`:`El precio está pegado a su media de ${b}: sin tendencia clara.`});
   }
-  if(s20!=null&&s50!=null){
-    const bull=s20>s50,ag=crossAgo(ind.sma20,ind.sma50);
-    out.push({k:bull?'up':'down',t:'Cruce de medias 20/50',v:bull?'MM 20 > MM 50':'MM 20 < MM 50',
-      d:ag!=null?`${bull?'Cruce alcista':'Cruce bajista'} hace ${dur(ag)}: la media corta ${bull?'superó a':'cayó bajo'} la larga.`:`La media corta sigue ${bull?'por encima':'por debajo'} de la larga en todo el periodo.`,score:true});
+  if(sS!=null&&sL!=null){
+    const bull=sS>sL,ag=crossAgo(ind.maS,ind.maL);
+    out.push({key:'ma',k:bull?'up':'down',t:`Cruce de medias ${a}/${b}`,v:`MM ${a} ${bull?'>':'<'} MM ${b}`,
+      d:ag!=null?`${bull?'Cruce alcista':'Cruce bajista'} hace ${dur(ag)}: la media corta ${bull?'superó a':'cayó bajo'} la larga.`:`La media corta sigue ${bull?'por encima':'por debajo'} de la larga en todo el periodo.`});
   }
   const r=ind.rsi[n];
   if(r!=null){
@@ -480,32 +534,140 @@ function signals(d,ind){
     else if(r>=55){k='up';dd='Impulso comprador: dominan las subidas recientes.'}
     else if(r<=45){k='down';dd='Impulso vendedor: dominan las bajadas recientes.'}
     else {k='flat';dd='Impulso equilibrado entre compradores y vendedores.'}
-    out.push({k,t:'RSI 14',v:num(r,1),d:dd,score:true});
+    out.push({key:'rsi',k,t:'RSI 14',v:num(r,1),d:dd});
   }
   const m=ind.macd[n],sg=ind.sig[n],h=ind.hist[n],hp=ind.hist[n-1];
   if(m!=null&&sg!=null){
     const bull=m>sg,ag=crossAgo(ind.macd,ind.sig),grow=hp!=null&&Math.abs(h)>Math.abs(hp);
-    out.push({k:bull?'up':'down',t:'MACD',v:bull?'Sobre la señal':'Bajo la señal',
-      d:`${ag!=null?`${bull?'Cruce alcista':'Cruce bajista'} hace ${dur(ag)}`:(bull?'Momento alcista':'Momento bajista')}, ${grow?'ganando':'perdiendo'} fuerza.`,score:true});
+    out.push({key:'macd',k:bull?'up':'down',t:'MACD',v:bull?'Sobre la señal':'Bajo la señal',
+      d:`${ag!=null?`${bull?'Cruce alcista':'Cruce bajista'} hace ${dur(ag)}`:(bull?'Momento alcista':'Momento bajista')}, ${grow?'ganando':'perdiendo'} fuerza.`});
   }
   const u=ind.bbU[n],l=ind.bbL[n],mid=ind.bbM[n];
   if(u!=null&&l!=null&&u>l){
-    const b=(p-l)/(u-l);
+    const pb=(p-l)/(u-l);
     const bw=[];for(let i=0;i<=n;i++)if(ind.bbU[i]!=null&&ind.bbM[i])bw.push((ind.bbU[i]-ind.bbL[i])/ind.bbM[i]);
     const cw=(u-l)/mid,rank=bw.filter(x=>x<cw).length/bw.length;
     let k='flat',dd;
-    if(b>1){k='warn';dd='El precio se sale por encima de la banda superior: movimiento extendido.'}
-    else if(b<0){k='warn';dd='El precio se sale por debajo de la banda inferior: movimiento extendido.'}
-    else dd=`El precio está en la mitad ${b>=.5?'superior':'inferior'} del canal de Bollinger.`;
+    if(pb>1){k='warn';dd='El precio se sale por encima de la banda superior: movimiento extendido.'}
+    else if(pb<0){k='warn';dd='El precio se sale por debajo de la banda inferior: movimiento extendido.'}
+    else dd=`El precio está en la mitad ${pb>=.5?'superior':'inferior'} del canal de Bollinger.`;
     if(rank<0.15&&bw.length>30)dd+=' Las bandas están muy estrechas: suele anteceder a un movimiento fuerte.';
-    out.push({k,t:'Bollinger 20, 2',v:`%B ${num(b*100,0)}`,d:dd,score:false});
+    out.push({key:'bb',k,t:'Bollinger 20, 2',v:`%B ${num(pb*100,0)}`,d:dd});
   }
-  const vs=d.v.filter(x=>x!=null);
-  if(vs.length>10&&d.v[n]!=null){
-    const avg=vs.reduce((a,b)=>a+b,0)/vs.length,dv=(d.v[n]/avg-1)*100;
-    out.push({k:'flat',t:'Volumen 24 h',v:pct(dv),d:`El volumen negociado está ${dv>=0?'por encima':'por debajo'} de su media en el periodo.`,score:false});
+  const vs=w.v.filter(x=>x!=null);
+  if(vs.length>10&&w.v[n]!=null){
+    const avg=vs.reduce((x,y)=>x+y,0)/vs.length,dv=(w.v[n]/avg-1)*100;
+    out.push({key:'vol',k:'flat',t:'Volumen 24 h',v:pct(dv),d:`El volumen negociado está ${dv>=0?'por encima':'por debajo'} de su media en el periodo.`});
   }
   return out;
+}
+/* ================= Diagnóstico =================
+   Cada plazo se puntúa de −100 a +100 con tres familias de señales, medidas respecto a la volatilidad
+   de la propia moneda (un 5 % no significa lo mismo en Bitcoin que en una moneda que se mueve un 20 % al día):
+   tendencia (medias), impulso (RSI y MACD; a largo plazo, rendimiento y posición en el año) y volumen.
+   Todo es causal (en cada punto solo usa datos anteriores), así que la misma fórmula se comprueba contra
+   el historial de la moneda en «¿Es fiable esta lectura?». */
+const HZ={
+  corto:{ms:20,ml:50,k:20,vk:24,fwd:24,name:'Corto plazo',sub:'días',fwdTxt:'24 h después',hist:'90 días'},
+  medio:{ms:20,ml:50,k:10,vk:7,fwd:7,name:'Medio plazo',sub:'semanas',fwdTxt:'7 días después',hist:'1 año'},
+  largo:{ms:50,ml:200,k:30,vk:30,long:true,name:'Largo plazo',sub:'meses'}
+};
+const HZW={corto:.3,medio:.35,largo:.35};
+const clamp=(v,a=-1,b=1)=>Math.max(a,Math.min(b,v));
+const prefix=a=>{const o=new Float64Array(a.length+1);for(let i=0;i<a.length;i++)o[i+1]=o[i]+a[i];return o};
+function mkSeries(d){
+  const n=d.p.length,lr=new Array(n).fill(0),vv=new Array(n);let last=0;
+  for(let i=0;i<n;i++){if(i&&d.p[i]>0&&d.p[i-1]>0)lr[i]=Math.log(d.p[i]/d.p[i-1]);const v=d.v[i];if(v!=null&&isFinite(v))last=v;vv[i]=last}
+  const mc=macd(d.p);
+  return {t:d.t,p:d.p,n,lr,c1:prefix(lr),c2:prefix(lr.map(x=>x*x)),cv:prefix(vv),rsi:rsi(d.p),hist:mc.h,ma:{}};
+}
+const maOf=(S,n)=>S.ma[n]||(S.ma[n]=sma(S.p,n));
+function sigmaAt(S,t,W=100){const a=Math.max(1,t-W+1),m=t-a+1;if(m<10)return null;const s1=S.c1[t+1]-S.c1[a],s2=S.c2[t+1]-S.c2[a],mu=s1/m;return Math.sqrt(Math.max(1e-10,s2/m-mu*mu))}
+function meanV(S,a,b){a=Math.max(0,a);return b>=a?(S.cv[b+1]-S.cv[a])/(b-a+1):null}
+function scoreAt(S,cfg,t){
+  const L=maOf(S,cfg.ml),p=S.p[t],mS=maOf(S,cfg.ms)[t],mL=L[t],mLk=t>=cfg.k?L[t-cfg.k]:null,sg=sigmaAt(S,t);
+  if(mS==null||mL==null||mLk==null||!sg||!(p>0))return null;
+  const sq=Math.sqrt;
+  const t1=Math.tanh(Math.log(p/mL)/(sg*sq(cfg.ml))),
+        t2=Math.tanh(Math.log(mS/mL)/(sg*sq(cfg.ml)/2)),
+        t3=Math.tanh(Math.log(mL/mLk)/(sg*sq(cfg.k)/2));
+  const T=(t1+t2+t3)/3;
+  let M,extra={};
+  if(cfg.long){
+    const back=Math.min(90,t),r90=Math.log(p/S.p[t-back]);let hi=-Infinity,lo=Infinity;
+    for(let i=Math.max(0,t-364);i<=t;i++){if(S.p[i]>hi)hi=S.p[i];if(S.p[i]<lo)lo=S.p[i]}
+    const pos=hi>lo?(p-lo)/(hi-lo):.5;
+    M=0.5*Math.tanh(r90/(sg*sq(back)))+0.5*(2*pos-1);extra={r90:Math.exp(r90)-1,pos};
+  }else{
+    const r=S.rsi[t],h=S.hist[t];if(r==null||h==null)return null;
+    M=0.5*clamp((r-50)/25)+0.5*Math.tanh(h/(p*sg)*2);extra={rsi:r,hist:h};
+  }
+  let V=0,vr=null;const vk=cfg.vk,a=meanV(S,t-vk+1,t),b=meanV(S,t-4*vk+1,t-vk);
+  if(a>0&&b>0&&t>=vk){vr=a/b;V=Math.tanh((vr-1)*2)*Math.tanh(Math.log(p/S.p[t-vk])/(sg*sq(vk)))}
+  return {score:Math.round(100*(0.45*T+0.35*M+0.2*V)),T,M,V,vr,p,mS,mL,slope:mL/mLk-1,...extra};
+}
+const bandOf=s=>s>=50?['up','Muy alcista']:s>=15?['up','Alcista']:s>-15?['flat','Neutral']:s>-50?['down','Bajista']:['down','Muy bajista'];
+const bucketOf=s=>s>=15?'up':s<=-15?'down':'flat';
+/* Recalcula la puntuación en cada punto del pasado y mira qué hizo el precio después. */
+function reliability(S,cfg,cur){
+  const B={up:[0,0,0],flat:[0,0,0],down:[0,0,0],all:[0,0,0]};
+  for(let t=cfg.ml+cfg.k+10;t<S.n-cfg.fwd;t++){
+    const s=scoreAt(S,cfg,t);if(!s)continue;const f=S.p[t+cfg.fwd]/S.p[t]-1;
+    for(const x of [B[bucketOf(s.score)],B.all]){x[0]++;if(f>0)x[1]++;x[2]+=f}
+  }
+  const k=bucketOf(cur),b=B[k],a=B.all;if(!a[0])return null;
+  const r={k,n:b[0],up:b[0]?b[1]/b[0]:null,avg:b[0]?b[2]/b[0]:null,baseUp:a[1]/a[0],baseAvg:a[2]/a[0],total:a[0]};
+  const eff=b[0]/cfg.fwd*2,se=eff>0?0.5/Math.sqrt(eff):1;
+  if(k==='flat')r.v='flat';
+  else if(eff<8)r.v='few';
+  else{const edge=k==='up'?r.up-r.baseUp:r.baseUp-r.up;r.edge=edge;const th=Math.max(1.3*se,.05);r.v=edge>=th?'ok':edge<=-th?'bad':'meh'}
+  return r;
+}
+function findLevels(Sd,Sh,price,move){
+  const piv=[];
+  const scan=(S,w,from,src)=>{for(let i=Math.max(w,from);i<S.n-w;i++){let hi=true,lo=true;for(let j=i-w;j<=i+w&&(hi||lo);j++){if(j===i)continue;if(S.p[j]>=S.p[i])hi=false;if(S.p[j]<=S.p[i])lo=false}if(hi||lo)piv.push({p:S.p[i],t:S.t[i]})}};
+  if(Sd)scan(Sd,4,0);
+  if(Sh)scan(Sh,12,Sh.n-24*30);
+  let ext=[];
+  if(Sd){let hi=0,lo=0;for(let i=1;i<Sd.n;i++){if(Sd.p[i]>Sd.p[hi])hi=i;if(Sd.p[i]<Sd.p[lo])lo=i}ext=[{p:Sd.p[hi],t:Sd.t[hi],ext:'hi'},{p:Sd.p[lo],t:Sd.t[lo],ext:'lo'}]}
+  const tol=clamp((move||.02)*.35,.004,.025);
+  const all=[...piv,...ext].sort((a,b)=>a.p-b.p),cl=[];
+  for(const x of all){const c=cl[cl.length-1];if(c&&x.p/c.mean-1<=tol){c.ps.push(x.p);c.n++;c.mean=c.ps.reduce((a,b)=>a+b,0)/c.n;if(x.ext)c.ext=x.ext;c.last=Math.max(c.last,x.t)}else cl.push({ps:[x.p],n:1,mean:x.p,ext:x.ext,last:x.t})}
+  for(const c of cl){c.v=c.ext==='hi'?Math.max(...c.ps):c.ext==='lo'?Math.min(...c.ps):c.mean}
+  const pick=arr=>{const out=[];for(const c of arr){if(Math.abs(c.v/price-1)>.45)break;if(c.n>=2||c.ext)out.push(c);if(out.length===2)break}if(!out.length&&arr.length&&Math.abs(arr[0].v/price-1)<=.45)out.push(arr[0]);return out};
+  const gap=Math.max(.004,(move||.02)*.5);   // niveles a menos de medio día típico de distancia son ruido
+  return {sup:pick(cl.filter(c=>c.v<price*(1-gap)).sort((a,b)=>b.v-a.v)),res:pick(cl.filter(c=>c.v>price*(1+gap)).sort((a,b)=>a.v-b.v))};
+}
+function riskOf(Sd){
+  const n=Sd.n;let s=0,c=0;for(let i=Math.max(1,n-30);i<n;i++){s+=Math.abs(Sd.lr[i]);c++}
+  const move=c?Math.exp(s/c)-1:null;let hi=0,lo=0,worst=0;
+  for(let i=1;i<n;i++){if(Sd.p[i]>Sd.p[hi])hi=i;if(Sd.p[i]<Sd.p[lo])lo=i;if(Sd.lr[i]<worst)worst=Sd.lr[i]}
+  const p=Sd.p[n-1];
+  return {move,cls:move<.02?'baja':move<.04?'media':move<.07?'alta':'muy alta',hi:Sd.p[hi],hiT:Sd.t[hi],lo:Sd.p[lo],loT:Sd.t[lo],
+    pos:Sd.p[hi]>Sd.p[lo]?(p-Sd.p[lo])/(Sd.p[hi]-Sd.p[lo]):.5,dd:p/Sd.p[hi]-1,worst:Math.exp(worst)-1,days:Math.round((Sd.t[n-1]-Sd.t[0])/864e5)};
+}
+function valueAt(d,t){let a=0,b=d.t.length-1;if(t<=d.t[0])return d.p[0];while(a<b){const m=(a+b+1)>>1;if(d.t[m]<=t)a=m;else b=m-1}return d.p[a]}
+function relStrength(dd,db){
+  const tn=dd.t[dd.t.length-1],out={};
+  for(const days of [30,90]){const t0=tn-days*864e5;if(t0<dd.t[0]||t0<db.t[0])continue;out[days]={c:dd.p[dd.p.length-1]/valueAt(dd,t0)-1,b:db.p[db.p.length-1]/valueAt(db,t0)-1}}
+  return out[30]?out:null;
+}
+function diagnose(dh,dd,db,id){
+  const Sh=dh&&dh.p.length>150?mkSeries(dh):null,Sd=dd&&dd.p.length>80?mkSeries(dd):null;
+  if(!Sh&&!Sd)return null;
+  const D={h:{},rel:{}};
+  if(Sh){D.h.corto=scoreAt(Sh,HZ.corto,Sh.n-1);if(D.h.corto)D.rel.corto=reliability(Sh,HZ.corto,D.h.corto.score)}
+  if(Sd){D.h.medio=scoreAt(Sd,HZ.medio,Sd.n-1);if(D.h.medio)D.rel.medio=reliability(Sd,HZ.medio,D.h.medio.score);
+    D.h.largo=Sd.n>=HZ.largo.ml+HZ.largo.k+1?scoreAt(Sd,HZ.largo,Sd.n-1):null;D.risk=riskOf(Sd)}
+  let w=0,s=0;for(const k in HZW)if(D.h[k]){w+=HZW[k];s+=HZW[k]*D.h[k].score}
+  if(!w)return null;
+  D.score=Math.round(s/w);
+  D.price=Sh?Sh.p[Sh.n-1]:Sd.p[Sd.n-1];
+  D.levels=findLevels(Sd,Sh,D.price,D.risk&&D.risk.move);
+  D.rs=id!=='bitcoin'&&dd&&db?relStrength(dd,db):null;
+  if(Sd)D.rsiD=Sd.rsi[Sd.n-1];
+  if(Sh)D.rsiH=Sh.rsi[Sh.n-1];
+  return D;
 }
 const KLAB={up:'Alcista',down:'Bajista',flat:'Neutral',warn:'Atención'};
 const KICO={up:'▲',down:'▼',flat:'●',warn:'!'};
@@ -514,7 +676,7 @@ const KICO={up:'▲',down:'▼',flat:'●',warn:'!'};
 const PAD={l:4,r:62};
 function css(){const cs=getComputedStyle(document.documentElement),g=k=>cs.getPropertyValue(k).trim();
   return {s1:g('--s1'),s2:g('--s2'),s3:g('--s3'),grid:g('--grid'),axis:g('--axis'),ink:g('--muted'),fg:g('--fg'),surf:g('--surface'),
-    up:g('--up'),down:g('--down'),band:g('--band'),bandEdge:g('--band-edge'),zone:g('--zone'),hu:g('--hist-up'),hd:g('--hist-down'),
+    up:g('--up'),down:g('--down'),lvl:g('--lvl'),band:g('--band'),bandEdge:g('--band-edge'),zone:g('--zone'),hu:g('--hist-up'),hd:g('--hist-down'),
     font:getComputedStyle(document.body).fontFamily}}
 function prep(cv){
   const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
@@ -548,6 +710,14 @@ function drawPanel(cv,o,C){
     const y=Math.round(Y(t))+.5;if(y<top-1||y>top+H+1)continue;
     ctx.strokeStyle=t===0&&o.zero?C.axis:C.grid;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(Rr,y);ctx.stroke();
     ctx.fillStyle=C.ink;ctx.textAlign='left';ctx.fillText(o.fmt(t),Rr+8,y);
+  }
+  if(o.levels){
+    ctx.save();ctx.lineWidth=1;ctx.font=`600 10px ${C.font}`;ctx.textBaseline='middle';ctx.textAlign='left';
+    const ys=o.levels.map(lv=>({lv,y:Math.round(Y(lv.v))+.5})).sort((a,b)=>a.y-b.y);let lastY=-99;
+    for(const {y} of ys){ctx.strokeStyle=C.lvl;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(Rr,y);ctx.stroke()}
+    for(const {lv,y} of ys){if(y-lastY<15)continue;lastY=y;   // etiquetas que se pisarían: solo la primera
+      const txt=lv.l+' '+o.fmt(lv.v),tw=ctx.measureText(txt).width;ctx.fillStyle=C.surf;ctx.fillRect(L+2,y-7,tw+8,14);ctx.fillStyle=C.ink;ctx.fillText(txt,L+6,y)}
+    ctx.restore();
   }
   if(o.band){
     const {u,lo}=o.band;let s=u.findIndex(v=>v!=null);
@@ -593,33 +763,35 @@ function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+
 function hexA(hex,a){const m=/^#?([0-9a-f]{6})$/i.exec(hex);if(!m)return hex;const n=parseInt(m[1],16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}
 function range(arrs,s){let mn=Infinity,mx=-Infinity;for(const a of arrs)for(let i=s;i<a.length;i++){const v=a[i];if(v==null)continue;if(v<mn)mn=v;if(v>mx)mx=v}return [mn,mx]}
 
-function curChart(){const id=R.detail;return id?cached(P.chart(id,S.settings.range)):null}
+function curChart(){return R.detail?chartView(R.detail,S.settings.range):null}
 function drawCharts(){
   const d=curChart(),cvM=$('#cvMain');if(!cvM)return;
   const C=css();
   if(!d||d.p.length<2){
-    for(const id of ['#cvMain','#cvRsi','#cvMacd']){const cv=$(id);if(!cv)continue;const {ctx,w,h}=prep(cv);if(id==='#cvMain'){ctx.fillStyle=C.ink;ctx.font=`500 14px ${C.font}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(loading(P.chart(R.detail,S.settings.range))?'Cargando gráfica…':(d?'Sin datos suficientes':(R.err?errText():'Cargando gráfica…')),w/2,h/2)}}
+    for(const id of ['#cvMain','#cvRsi','#cvMacd']){const cv=$(id);if(!cv)continue;const {ctx,w,h}=prep(cv);if(id==='#cvMain'){ctx.fillStyle=C.ink;ctx.font=`500 14px ${C.font}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(loading(P.chart(R.detail,srcOf(S.settings.range)))?'Cargando gráfica…':(d?'Sin datos suficientes':(R.err?errText():'Cargando gráfica…')),w/2,h/2)}}
     return;
   }
-  const ind=indicators(d),n=d.p.length,hv=R.hover!=null&&R.hover<n?R.hover:null;
+  const ind=d.ind,n=d.p.length,hv=R.hover!=null&&R.hover<n?R.hover:null;
   const lines=[],inc=[d.p];
-  if(S.settings.ma){lines.push({v:ind.sma50,c:C.s3},{v:ind.sma20,c:C.s2});inc.push(ind.sma20,ind.sma50)}
+  if(S.settings.ma){lines.push({v:ind.maL,c:C.s3},{v:ind.maS,c:C.s2});inc.push(ind.maS,ind.maL)}
   if(S.settings.bb)inc.push(ind.bbU,ind.bbL);
   lines.push({v:d.p,c:C.s1});
   let [mn,mx]=range(inc,0);const pad=(mx-mn)*.08||Math.abs(mx)*.01||1;mn-=pad;mx+=pad;
   const tk=niceTicks(mn,mx,4),fm=axisFmt(tk.step);
+  let lv=null;if(S.settings.lv){const D=getDiag(R.detail);if(D)lv=[...D.levels.sup.map(c=>({v:c.v,l:'S'})),...D.levels.res.map(c=>({v:c.v,l:'R'}))].filter(x=>x.v>mn&&x.v<mx)}
   let [a,b]=range([ind.macd,ind.sig,ind.hist],0);if(!isFinite(a)){a=-1;b=1}
   const lim=Math.max(Math.abs(a),Math.abs(b))*1.1||1,mt=niceTicks(-lim,lim,3),mf=axisFmt(mt.step);
   const mctx=cvM.getContext('2d');mctx.save();mctx.setTransform(1,0,0,1,0,0);mctx.font=`700 11px ${C.font}`;
   const wmax=Math.max(mctx.measureText(fm(d.p[n-1])).width+6,...tk.t.map(t=>mctx.measureText(fm(t)).width),...mt.t.map(t=>mctx.measureText(mf(t)).width));
   mctx.restore();PAD.r=Math.max(44,Math.ceil(wmax)+16);
   drawPanel(cvM,{n,yMin:mn,yMax:mx,ticks:tk.t,fmt:fm,lines,band:S.settings.bb?{u:ind.bbU,lo:ind.bbL}:null,area:{v:d.p,c:C.s1},
-    xl:true,t:d.t,days:S.settings.range,hover:hv,endDot:{v:d.p,c:C.s1},tag:hv==null?d.p[n-1]:null},C);
+    xl:true,t:d.t,days:S.settings.range,hover:hv,endDot:{v:d.p,c:C.s1},tag:hv==null?d.p[n-1]:null,levels:lv},C);
   drawPanel($('#cvRsi'),{n,yMin:0,yMax:100,ticks:[30,70],fmt:v=>String(v),zone:[30,70],lines:[{v:ind.rsi,c:C.s1}],hover:hv},C);
   drawPanel($('#cvMacd'),{n,yMin:-lim,yMax:lim,ticks:mt.t,zero:true,fmt:mf,hist:ind.hist,lines:[{v:ind.sig,c:C.s2},{v:ind.macd,c:C.s1}],hover:hv},C);
-  updateTip(d,ind,hv);
+  updateTip(d,hv);
 }
-function updateTip(d,ind,i){
+function updateTip(d,i){
+  const ind=d.ind;
   const tip=$('#tip'),box=$('#cbox');if(!tip||!box)return;
   const rv=$('#rsiNow'),mv=$('#macdNow');const j=i==null?d.p.length-1:i;
   if(rv)rv.textContent=num(ind.rsi[j],1);
@@ -628,7 +800,7 @@ function updateTip(d,ind,i){
   const row=(c,v,l,box)=>`<div class="r">${c?`<span class="lk${box?' box':''}" style="background:${c}"></span>`:''}<b>${v}</b><span>${esc(l)}</span></div>`;
   const C=css(),c=cur();let h=`<div class="th">${esc(S.settings.range==='1'||S.settings.range==='7'?fDateTime(d.t[i]):fDate(d.t[i]))}</div>`;
   h+=row(C.s1,money(d.p[i],c),'Precio');
-  if(S.settings.ma){h+=row(C.s2,money(ind.sma20[i],c),'MM 20');h+=row(C.s3,money(ind.sma50[i],c),'MM 50')}
+  if(S.settings.ma){h+=row(C.s2,money(ind.maS[i],c),'MM '+d.ma[0]);h+=row(C.s3,money(ind.maL[i],c),'MM '+d.ma[1])}
   if(S.settings.bb){h+=row(C.bandEdge,money(ind.bbU[i],c),'Bollinger sup.',1);h+=row(C.bandEdge,money(ind.bbL[i],c),'Bollinger inf.',1)}
   h+=row('',moneyC(d.v[i],c),'Vol. 24 h');
   h+='<hr>'+row(C.s1,num(ind.rsi[i],1),'RSI');
@@ -734,57 +906,267 @@ function searchRow(x){
     <span class="chev">${ic('chev')}</span></button>`;
 }
 
+/* ---------- Diagnóstico: vista ---------- */
+const diagMemo=new Map();
+function getDiag(id){
+  const dh=cached(P.chart(id,'90')),dd=cached(P.chart(id,'365')),db=id==='bitcoin'?dd:cached(P.chart('bitcoin','365'));
+  if(!dh&&!dd)return null;
+  const key=id+'|'+cur(),m=diagMemo.get(key);
+  if(m&&m.dh===dh&&m.dd===dd&&m.db===db)return m.D;
+  const D=diagnose(dh,dd,db,id);diagMemo.set(key,{dh,dd,db,D});return D;
+}
+function needDiag(id){
+  need(P.chart(id,'90'),chartTTL('90'),mapChart);
+  need(P.chart(id,'365'),chartTTL('365'),mapChart);
+  if(id!=='bitcoin')need(P.chart('bitcoin','365'),chartTTL('365'),mapChart);
+}
+const sgn=v=>v>0?'+'+v:v<0?'−'+Math.abs(v):'0';
+const infoBtn=(k,label)=>`<button class="info" data-act="info" data-k="${k}" aria-label="${esc(label)}">i</button>`;
+function gauge(s){
+  const [k,l]=bandOf(s),x=50+s/2,c=k==='flat'?'var(--muted)':`var(--${k})`;
+  return `<div class="gauge" role="img" aria-label="Puntuación ${sgn(s)} en una escala de −100 a +100: ${l}">
+    <div class="gtrack"><span class="gfill" style="left:${Math.min(50,x)}%;width:${Math.abs(x-50)}%;background:${c}"></span><span class="gmid"></span><span class="gdot" style="left:${x}%;background:${c}"></span></div>
+    <div class="gscale"><span>−100 bajista</span><span>0</span><span>alcista +100</span></div></div>`;
+}
+function hzTile(k,h){
+  const c=HZ[k];
+  if(!h)return `<div class="hz"><div class="tl">${c.name}</div><div class="hzs">${c.sub}</div><div class="hzs" style="margin-top:6px">Sin historial suficiente</div></div>`;
+  const [bk,bl]=bandOf(h.score);
+  return `<div class="hz"><div class="tl">${c.name}</div><div class="hzs">${c.sub}</div><span class="tag k-${bk}">${KICO[bk]} ${bl}</span><div class="hzn">${sgn(h.score)}</div></div>`;
+}
+function narrative(D){
+  const out=[],ks=['corto','medio','largo'].filter(k=>D.h[k]),lab=k=>bandOf(D.h[k].score)[1].toLowerCase();
+  const labs=ks.map(lab);
+  if(labs.length>1&&labs.every(x=>x===labs[0]))out.push(`La lectura es ${labs[0]} en ${labs.length===3?'los tres plazos':'los plazos con datos'}.`);
+  else out.push(`La lectura es ${ks.map((k,i)=>`${labs[i]} a ${HZ[k].name.toLowerCase()}`).join(', ').replace(/, ([^,]*)$/,' y $1')}.`);
+  const c=D.h.corto&&D.h.corto.score,l=D.h.largo&&D.h.largo.score;
+  if(l!=null&&c!=null&&l>=15&&c<=-15)out.push('Una bajada a corto plazo dentro de una tendencia alcista de fondo suele ser una corrección, aunque también puede ser el inicio de un cambio.');
+  else if(l!=null&&c!=null&&l<=-15&&c>=15)out.push('Una subida a corto plazo dentro de una tendencia bajista de fondo suele ser un rebote: mientras el largo plazo no cambie, la tendencia sigue siendo bajista.');
+  if(D.rsiD!=null&&D.rsiD>=70)out.push(`El RSI diario está en ${num(D.rsiD,0)} (sobrecompra): tras subidas así son frecuentes las correcciones.`);
+  else if(D.rsiD!=null&&D.rsiD<=30)out.push(`El RSI diario está en ${num(D.rsiD,0)} (sobreventa): tras caídas así son frecuentes los rebotes.`);
+  const s=D.levels.sup[0],r=D.levels.res[0],dp=v=>pct((v/D.price-1)*100);
+  if(s&&r)out.push(`El soporte más cercano está en ${money(s.v)} (${dp(s.v)}) y la resistencia en ${money(r.v)} (${dp(r.v)}).`);
+  else if(s)out.push(`${D.risk&&D.risk.pos>.97?'Está en máximos del último año, sin resistencias por encima':'No hay resistencias claras por encima'}. El soporte más cercano está en ${money(s.v)} (${dp(s.v)}).`);
+  else if(r)out.push(`${D.risk&&D.risk.pos<.03?'Está en mínimos del último año, sin soportes por debajo':'No hay soportes claros por debajo'}. La resistencia más cercana está en ${money(r.v)} (${dp(r.v)}).`);
+  if(D.risk)out.push(`Se mueve de media un ${pctAbs(D.risk.move*100)} al día (volatilidad ${D.risk.cls})${D.risk.dd<-.05?` y está un ${pctAbs(D.risk.dd*100)} por debajo de su máximo del último año`:', cerca de su máximo del último año'}.`);
+  if(D.rs){const x=D.rs[30],df=(x.c-x.b)*100;out.push(df>3?`En los últimos 30 días ha ido mejor que Bitcoin (${pct(x.c*100)} frente a ${pct(x.b*100)}).`:df<-3?`En los últimos 30 días ha ido peor que Bitcoin (${pct(x.c*100)} frente a ${pct(x.b*100)}).`:`En los últimos 30 días se ha movido parecido a Bitcoin (${pct(x.c*100)} frente a ${pct(x.b*100)}).`)}
+  const rel=Object.entries(D.rel).filter(([,r])=>r&&r.k!=='flat');
+  const ok=rel.filter(([,r])=>r.v==='ok').map(([k])=>HZ[k].name.toLowerCase()),no=rel.filter(([,r])=>r.v!=='ok').map(([k])=>HZ[k].name.toLowerCase());
+  if(ok.length&&!no.length)out.push('En esta moneda, lecturas como la actual han acertado más que el azar en el pasado reciente.');
+  else if(no.length&&!ok.length)out.push('Ojo: en esta moneda, lecturas como la actual no han acertado más que el azar en el pasado reciente. Dales poco peso.');
+  else if(ok.length)out.push(`En esta moneda, lecturas así han acertado más que el azar a ${ok.join(' y ')}, pero no a ${no.join(' y ')}.`);
+  return out;
+}
+function diagCard(D,id){
+  if(!D){
+    const busy=loading(P.chart(id,'90'))||loading(P.chart(id,'365'));
+    return `<div class="card"><div class="hrow"><h2 class="grow">Diagnóstico</h2>${infoBtn('diag','Cómo se calcula el diagnóstico')}</div><p class="muted" style="margin:10px 0 0">${busy||!R.err?'Calculando con el historial de la moneda…':esc(errText())}</p></div>`;
+  }
+  const [k,l]=bandOf(D.score);
+  return `<div class="card"><div class="hrow"><h2 class="grow">Diagnóstico</h2>${infoBtn('diag','Cómo se calcula el diagnóstico')}</div>
+    <div class="dtop"><span class="big num-t">${sgn(D.score)}</span><span class="tag k-${k}" style="margin:0">${KICO[k]} ${l}</span></div>
+    ${gauge(D.score)}
+    <div class="hz3">${['corto','medio','largo'].map(x=>hzTile(x,D.h[x])).join('')}</div>
+    <ul class="summary">${narrative(D).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+    <div class="row" style="justify-content:space-between;margin-top:10px;flex-wrap:wrap;gap:4px"><span class="note">Describe la situación actual; no predice el precio.</span><button class="btn ghost sm" data-act="info" data-k="guide">Cómo analizar una moneda</button></div></div>`;
+}
+function levelsCard(D,id){
+  const lv=D.levels,r=D.risk;
+  const row=(c,kind)=>{const why=c.ext==='hi'?'Máximo del año':c.ext==='lo'?'Mínimo del año':`${c.n} ${c.n===1?'toque':'toques'}`;
+    return `<div class="lv"><span class="lvk ${kind}">${kind==='res'?'Resistencia':'Soporte'}</span><span class="lvv"><b class="num-t">${money(c.v)}</b><span class="muted small">${why}</span></span><span class="lvd">${pct((c.v/D.price-1)*100)}</span><button class="icon-btn sm" data-act="alertAt" data-id="${esc(id)}" data-v="${c.v}" aria-label="Crear alerta en ${esc(money(c.v))}">${ic('bell')}</button></div>`};
+  let h=`<div class="card"><div class="hrow"><h2 class="grow">Niveles clave</h2>${infoBtn('levels','Qué son los soportes y resistencias')}</div><div class="ladder">
+    ${lv.res.slice().reverse().map(c=>row(c,'res')).join('')||`<div class="lv"><span class="muted small" style="grid-column:1/-1">${r&&r.pos>.97?'Sin resistencias: está en máximos del último año.':'Sin resistencias claras cerca.'}</span></div>`}
+    <div class="lv now"><span class="lvk">Precio actual</span><span class="lvv"><b class="num-t">${money(D.price)}</b></span><span></span><span></span></div>
+    ${lv.sup.map(c=>row(c,'sup')).join('')||`<div class="lv"><span class="muted small" style="grid-column:1/-1">${r&&r.pos<.03?'Sin soportes: está en mínimos del último año.':'Sin soportes claros cerca.'}</span></div>`}
+  </div><p class="note" style="margin:8px 0 0">La campana crea una alerta en ese precio.</p></div>`;
+  if(r){
+    h+=`<div class="card"><div class="hrow"><h2 class="grow">Riesgo</h2>${infoBtn('risk','Cómo se mide el riesgo')}</div>
+      <div class="label" style="margin-top:12px">Rango del último año</div>
+      <div class="rtrack" role="img" aria-label="Precio en el ${esc(pct1(r.pos*100))} del rango del último año"><span class="rfill" style="width:${r.pos*100}%"></span><span class="rdot" style="left:${r.pos*100}%"></span></div>
+      <div class="gscale"><span>${money(r.lo)}</span><span>${money(r.hi)}</span></div>
+      <div class="kv" style="margin-top:12px">
+        <div><div class="muted">Movimiento diario típico</div><div class="val">±${pctAbs(r.move*100)}</div><div class="muted">Volatilidad ${r.cls}</div></div>
+        <div><div class="muted">Desde el máximo del año</div><div class="val">${pct(r.dd*100)}</div><div class="muted">${esc(fDate(r.hiT))}</div></div>
+        <div><div class="muted">Peor día del año</div><div class="val">${pct(r.worst*100)}</div></div>
+        ${D.rs?`<div><div class="muted hrow" style="gap:6px">Vs. Bitcoin, 30 d ${infoBtn('rs','Qué es la fuerza frente a Bitcoin')}</div><div class="val">${pct(D.rs[30].c*100)}</div><div class="muted">Bitcoin ${pct(D.rs[30].b*100)}</div></div>`:''}
+      </div></div>`;
+  }
+  return h;
+}
+const VERD={ok:['up','Indicio de que funciona'],meh:['flat','No se distingue del azar'],bad:['down','Ha fallado más que el azar'],few:['flat','Pocos casos'],flat:['flat','Lectura neutral']};
+function relCard(D){
+  const ks=['corto','medio'].filter(k=>D.rel[k]);if(!ks.length)return '';
+  return `<div class="card"><div class="hrow"><h2 class="grow">¿Es fiable esta lectura?</h2>${infoBtn('rel','Cómo se comprueba la fiabilidad')}</div>
+    ${ks.map(k=>{const r=D.rel[k],c=HZ[k],[vk,vl]=VERD[r.v],dn=r.k==='down',lab={up:'alcistas',down:'bajistas',flat:'neutrales'}[r.k];
+      const share=r.up==null?null:dn?1-r.up:r.up,base=dn?1-r.baseUp:r.baseUp,word=dn?'bajado':'subido';
+      return `<div class="relb"><div class="row between" style="flex-wrap:wrap;gap:4px"><b>${c.name} · ${c.fwdTxt.replace(' después','')}</b><span class="tag k-${vk}" style="margin:0">${vl}</span></div>
+        <p class="small" style="margin:6px 0 0">Tras lecturas ${lab} (${num(r.n,0)} casos en ${c.hist}), ${c.fwdTxt} el precio había ${word} el ${pct1(share*100)} de las veces (media ${pct(r.avg*100)}). En un momento cualquiera: ${pct1(base*100)} (media ${pct(r.baseAvg*100)}).</p>
+        <div class="cmp"><span>Tras esta lectura</span><span class="track"><span class="bar" style="width:${share*100}%"></span></span><b>${pct1(share*100)}</b>
+          <span>Cualquier momento</span><span class="track"><span class="bar base" style="width:${base*100}%"></span></span><b>${pct1(base*100)}</b></div></div>`}).join('')}
+    <p class="note" style="margin:6px 0 0">Comprobado con el historial de esta moneda. El pasado no garantiza el futuro.</p></div>`;
+}
+
+/* ---------- Explicaciones (botones «i») ---------- */
+const INFO={
+  guide:['Cómo analizar una moneda',`
+<p>Un orden sencillo para leer la pantalla de cada moneda:</p>
+<ol>
+<li><b>Diagnóstico.</b> ¿Coinciden los tres plazos? Si los tres dicen lo mismo, la imagen es clara. Si el largo plazo es alcista y el corto bajista, suele ser una corrección dentro de una subida; al revés, un rebote dentro de una bajada.</li>
+<li><b>¿Es fiable?</b> Mira si en esta moneda lecturas parecidas acertaron más que el azar. Si dice «No se distingue del azar», dale poco peso al diagnóstico.</li>
+<li><b>Niveles clave.</b> Los soportes y resistencias te dicen cuánto margen hay hasta el siguiente obstáculo. Son buenos sitios para poner alertas.</li>
+<li><b>Riesgo.</b> El movimiento diario típico te dice cuánto puede moverse en un día normal. Una moneda que se mueve un ±8 % al día puede caer un 30 % en una mala semana.</li>
+<li><b>Gráfica.</b> Cambia de periodo y comprueba si el precio respeta las medias y los niveles.</li>
+<li><b>Frente a Bitcoin.</b> Casi todas las criptos siguen a Bitcoin. Si una va peor que Bitcoin incluso cuando el mercado sube, es una señal de debilidad.</li>
+</ol>
+<h3>Reglas sensatas</h3>
+<ul><li>Ninguna lectura es segura: son probabilidades, no certezas.</li><li>No pongas dinero que no puedas permitirte perder.</li><li>Decide antes a qué precio saldrías y pon una alerta.</li><li>Con más volatilidad, menos cantidad.</li></ul>
+<p class="note">Nada de esto es asesoramiento financiero.</p>`],
+  diag:['Cómo se calcula el diagnóstico',`
+<p>La app puntúa cada plazo de <b>−100</b> (muy bajista) a <b>+100</b> (muy alcista) combinando tres cosas. Todas se miden en relación con lo que suele moverse esa moneda: un 5 % pesa más en Bitcoin que en una moneda que se mueve un 20 % al día.</p>
+<ul>
+<li><b>Tendencia (45 %).</b> Dónde está el precio respecto a su media larga, si la media corta va por encima de la larga y si la media larga sube o baja.</li>
+<li><b>Impulso (35 %).</b> RSI e histograma del MACD. En el largo plazo: lo que ha hecho en 90 días y dónde está dentro de su rango del último año.</li>
+<li><b>Volumen (20 %).</b> Si el volumen acompaña al movimiento. Una subida con volumen creciente suma; con volumen menguante, resta.</li>
+</ul>
+<h3>Los tres plazos</h3>
+<ul><li><b>Corto (días):</b> datos por horas, medias de 20 y 50 horas.</li><li><b>Medio (semanas):</b> datos diarios, medias de 20 y 50 días.</li><li><b>Largo (meses):</b> medias de 50 y 200 días.</li></ul>
+<p>La puntuación general pondera corto 30 %, medio 35 % y largo 35 %.</p>
+<h3>Etiquetas</h3>
+<p>+50 o más: muy alcista · +15 a +49: alcista · −14 a +14: neutral · −15 a −49: bajista · −50 o menos: muy bajista.</p>
+<p class="note">El diagnóstico describe la situación actual; no predice el precio. Por eso al lado está la comprobación «¿Es fiable esta lectura?».</p>`],
+  ma:['Medias móviles',`
+<p>La media móvil de 20 es el precio promedio de los últimos 20 puntos. Suaviza el ruido para ver hacia dónde va el precio.</p>
+<ul>
+<li><b>Precio por encima de la media larga:</b> tendencia alcista. Por debajo: bajista.</li>
+<li><b>La media corta cruza por encima de la larga:</b> cruce alcista. Al revés, bajista. Con las medias diarias de 50 y 200 se les llama «cruce dorado» y «cruce de la muerte».</li>
+</ul>
+<p>Van por detrás del precio: confirman tendencias, no las anticipan. Cuando el precio va de lado dan muchas señales falsas.</p>
+<h3>En la app</h3>
+<p>Botón «Medias» de la gráfica. Hasta 3 meses se usan las de 20 y 50; en 1 año, las de 50 y 200. Cada punto son 5 minutos (24 h), 1 hora (7 d a 3 m) o 1 día (1 año).</p>`],
+  rsi:['RSI (Índice de Fuerza Relativa)',`
+<p>Mide si en los últimos 14 puntos han pesado más las subidas o las bajadas. Va de 0 a 100.</p>
+<ul>
+<li><b>Más de 70, sobrecompra:</b> ha subido mucho y rápido; aumenta la probabilidad de una corrección. En subidas muy fuertes puede quedarse arriba bastante tiempo.</li>
+<li><b>Menos de 30, sobreventa:</b> ha caído mucho; es habitual un rebote.</li>
+<li><b>Cerca de 50:</b> equilibrio entre compradores y vendedores. Entre 55 y 70, impulso comprador; entre 30 y 45, vendedor.</li>
+</ul>
+<h3>En la app</h3>
+<p>Panel del medio de la gráfica; la franja sombreada es la zona normal (30–70). Los 14 puntos dependen del periodo: en 7 días son 14 horas.</p>`],
+  macd:['MACD',`
+<p>Mide el <b>impulso</b>: si el precio acelera o frena. Compara una media rápida (12) con una lenta (26).</p>
+<ul>
+<li><b>Línea azul (MACD):</b> la diferencia entre las dos medias.</li>
+<li><b>Línea naranja (señal):</b> la media de 9 puntos de la azul.</li>
+<li><b>Azul por encima de naranja:</b> impulso alcista; por debajo, bajista. El cruce entre ambas es el «cruce alcista» o «bajista».</li>
+<li><b>Barras (histograma):</b> la distancia entre las dos líneas. Si crecen, el impulso gana fuerza; si se encogen, la pierde.</li>
+</ul>
+<p>Su valor está en la moneda del precio, así que no se puede comparar entre monedas distintas.</p>`],
+  bb:['Bandas de Bollinger',`
+<p>Un canal alrededor del precio. El centro es la media de 20 puntos y las bandas están a dos desviaciones típicas: se abren cuando el precio se mueve mucho y se cierran cuando se calma.</p>
+<ul>
+<li><b>Bandas estrechas:</b> calma. Suele venir un movimiento fuerte, pero no dicen hacia qué lado.</li>
+<li><b>Precio en la banda de arriba o fuera:</b> movimiento estirado; en la de abajo, igual a la baja.</li>
+<li><b>%B:</b> dónde está el precio dentro del canal. 0 = banda inferior, 100 = superior; más de 100, se ha salido por arriba.</li>
+</ul>
+<h3>En la app</h3><p>Botón «Bollinger» de la gráfica (franja gris).</p>`],
+  vol:['Volumen',`
+<p>Cuánto dinero se ha negociado de esa moneda en las últimas 24 horas. Sirve para saber si un movimiento va en serio.</p>
+<ul><li><b>Sube con volumen alto o creciente:</b> participa mucha gente; la subida es más fiable.</li><li><b>Sube con volumen bajo o menguante:</b> más frágil.</li><li>Lo mismo en las bajadas: una caída con mucho volumen es más seria.</li></ul>
+<h3>En la app</h3><p>En «Indicadores» se compara el volumen actual con la media del periodo. El diagnóstico compara el volumen reciente con el de antes y mira si acompaña a la dirección del precio.</p>`],
+  levels:['Soportes y resistencias',`
+<p>Un <b>soporte</b> es un precio donde antes dejó de caer y rebotó; una <b>resistencia</b>, donde dejó de subir. Funcionan porque mucha gente recuerda esos precios y compra o vende cerca de ellos.</p>
+<ul><li>Cuantas más veces se ha tocado un nivel, más importante es.</li><li>Cuando una resistencia se rompe con fuerza, a menudo pasa a ser soporte, y al revés.</li><li>Son zonas, no precios exactos: el precio puede pasarse un poco.</li></ul>
+<h3>Cómo los calcula la app</h3>
+<p>Busca máximos y mínimos locales del último año (datos diarios) y del último mes (por horas), y agrupa los que están muy cerca entre sí (la distancia se ajusta a la volatilidad de la moneda). Muestra los dos más cercanos por arriba y por abajo con al menos dos toques, más el máximo y el mínimo del año.</p>
+<p>La campana de cada nivel crea una alerta en ese precio. En la gráfica, el botón «Niveles» los dibuja (S = soporte, R = resistencia).</p>`],
+  risk:['Riesgo',`
+<ul>
+<li><b>Movimiento diario típico:</b> cuánto sube o baja de media en un día (últimos 30 días). Baja: menos del 2 % · media: 2–4 % · alta: 4–7 % · muy alta: más del 7 %.</li>
+<li><b>Rango del último año:</b> dónde está el precio entre su mínimo y su máximo de los últimos 12 meses.</li>
+<li><b>Desde el máximo del año:</b> cuánto ha caído desde el punto más alto.</li>
+<li><b>Peor día del año:</b> la mayor caída en un solo día. Da una idea de lo que puede pasar en un mal día.</li>
+</ul>
+<p>Úsalo para decidir cuánto poner: con más volatilidad, menos cantidad.</p>`],
+  rs:['Fuerza frente a Bitcoin',`
+<p>Compara lo que ha subido o bajado la moneda con lo que hizo Bitcoin en el mismo tiempo. Casi todas las criptos siguen a Bitcoin; lo interesante es si lo hacen mejor o peor.</p>
+<ul><li><b>Mejor que Bitcoin:</b> atrae dinero por sí misma.</li><li><b>Peor que Bitcoin:</b> suele caer más en las bajadas y subir menos en las subidas.</li></ul>`],
+  rel:['¿Es fiable esta lectura?',`
+<p>La app repite su propio cálculo en cada momento del pasado de esta moneda (usando solo los datos que había en ese momento) y mira qué hizo el precio después: <b>24 horas después</b> para el corto plazo y <b>7 días después</b> para el medio.</p>
+<p>Luego lo compara con un momento cualquiera. Si tras lecturas alcistas el precio subió más a menudo de lo normal, la lectura ha aportado algo en esta moneda.</p>
+<ul>
+<li><b>Indicio de que funciona:</b> acertó claramente más que lo normal, por encima del margen de error aproximado.</li>
+<li><b>No se distingue del azar:</b> la diferencia es pequeña. Dale poco peso.</li>
+<li><b>Ha fallado más que el azar:</b> en esta moneda, esta lectura ha ido al revés. Desconfía.</li>
+<li><b>Pocos casos:</b> no hay historial suficiente para juzgar.</li>
+</ul>
+<p class="note">Límites: solo usa los últimos 90 días (por horas) y el último año (diario), los casos se solapan entre sí y el pasado no garantiza el futuro. El largo plazo no se comprueba porque haría falta mucho más historial.</p>`],
+  chart:['Cómo leer la gráfica',`
+<ul>
+<li><b>Línea azul:</b> el precio. Toca o arrastra sobre la gráfica para ver los valores de cada momento.</li>
+<li><b>Medias:</b> naranja = media corta, verde = media larga.</li>
+<li><b>Bollinger:</b> la franja gris alrededor del precio.</li>
+<li><b>Niveles:</b> líneas horizontales con S (soporte) y R (resistencia).</li>
+<li><b>Periodo:</b> 24 h usa un punto cada 5 minutos; 7 d, 1 m y 3 m, uno por hora; 1 año, uno por día.</li>
+</ul>`]
+};
+const TOPICS=[['guide','Cómo analizar'],['diag','Diagnóstico'],['ma','Medias'],['rsi','RSI'],['macd','MACD'],['bb','Bollinger'],['vol','Volumen'],['levels','Niveles'],['risk','Riesgo'],['rs','Frente a Bitcoin'],['rel','Fiabilidad']];
+function openInfo(k){
+  const x=INFO[k];if(!x)return;
+  const html=`<div class="row"><h2 class="grow">${esc(x[0])}</h2><button class="icon-btn" data-act="closeSheet" aria-label="Cerrar">${ic('close')}</button></div>
+    <div class="prose">${x[1]}</div>
+    <div class="label">Otros temas</div><div class="topics">${TOPICS.filter(t=>t[0]!==k).map(([t,l])=>`<button class="chip" data-act="info" data-k="${t}">${l}</button>`).join('')}</div>`;
+  if(R.sheet)swapSheet(html);else openSheet(html);
+}
+
 function vDetail(){
-  const id=R.detail,days=S.settings.range,c=cur();
+  const id=R.detail,days=S.settings.range,c=cur(),src=srcOf(days);
   const f=findCoin(id,120e3);
   if(!f||f.old)need(P.coin(id),TTL.coin,mapCoins);
   const x=(findCoin(id)||{}).c;if(x)remember([x]);
-  const m=coinMeta(id),d=need(P.chart(id,days),chartTTL(days),mapChart);
-  const fav=S.favs.includes(id);
-  const ind=d&&d.p.length>1?indicators(d):null;
-  const px=d&&d.p.length?d.p[d.p.length-1]:x&&x.price;
-  const ps=d&&d.p.length>1?periodStats(d):null;
-  const fWhen=days==='1'||days==='7'?fDateTime:fDate;
-  const rangeLab=(RANGES.find(r=>r[0]===days)||[])[1];
+  needDiag(id);
+  if(src==='1')need(P.chart(id,'1'),chartTTL('1'),mapChart);
+  const m=coinMeta(id),w=chartView(id,days),D=getDiag(id);
+  const fav=S.favs.includes(id),ma=days==='365'?[50,200]:[20,50];
+  const ps=w&&w.p.length>1?periodStats(w):null,fWhen=days==='1'||days==='7'?fDateTime:fDate;
+  const rangeLab=(RANGES.find(r=>r[0]===days)||[])[1],price=x?x.price:D?D.price:w?w.p[w.p.length-1]:null;
   let h=`<div class="dhead"><button class="icon-btn" data-act="back" aria-label="Volver">${ic('back')}</button>${coinImg(m.image||(x&&x.image),'cimg lg')}
     <div class="grow"><h2>${esc(m.name||(x&&x.name)||id)}</h2><div class="muted small">${esc((m.symbol||(x&&x.symbol)||'').toUpperCase())}${x&&x.rank?' · Puesto #'+x.rank:''}</div></div>
     <button class="icon-btn${fav?' on':''}" data-act="fav" data-id="${esc(id)}" aria-pressed="${fav}" aria-label="${fav?'Quitar de favoritas':'Añadir a favoritas'}">${ic('star')}</button>
     <button class="icon-btn" data-act="newAlert" data-id="${esc(id)}" aria-label="Crear alerta">${ic('bell')}</button></div>
-  <div class="hero"><span class="price num-t">${money(x?x.price:px)}</span>${x?chg(x.ch24,' <span class="muted">24 h</span>'):''}</div>
-  ${staleBanner(P.chart(id,days))}
+  <div class="hero"><span class="price num-t">${money(price)}</span>${x?chg(x.ch24,' <span class="muted">24 h</span>'):''}</div>
+  ${staleBanner(P.chart(id,src))}
+  ${diagCard(D,id)}
   <div class="chips" role="group" aria-label="Periodo">${RANGES.map(([k,l])=>`<button class="chip${days===k?' on':''}" data-act="range" data-k="${k}" aria-pressed="${days===k}">${l}</button>`).join('')}</div>
   <div class="card chartcard">
     <div class="row between" style="flex-wrap:wrap;gap:8px">
       <div class="row" style="gap:6px"><span class="muted small" style="font-weight:600">${esc(rangeLab)}</span>${ps?chg(ps.ch):''}</div>
-      <div class="chips"><button class="chip tog" data-act="ov" data-k="ma" aria-pressed="${!!S.settings.ma}">Medias 20/50</button><button class="chip tog" data-act="ov" data-k="bb" aria-pressed="${!!S.settings.bb}">Bollinger</button></div>
+      ${infoBtn('chart','Cómo leer la gráfica')}
     </div>
-    <div class="legend" style="margin-top:8px"><span><i class="lk" style="background:var(--s1)"></i>Precio</span>${S.settings.ma?'<span><i class="lk" style="background:var(--s2)"></i>MM 20</span><span><i class="lk" style="background:var(--s3)"></i>MM 50</span>':''}${S.settings.bb?'<span><i class="lk box" style="background:var(--band);outline:1px solid var(--band-edge)"></i>Bollinger 20, 2</span>':''}</div>
+    <div class="chips" style="margin-top:8px"><button class="chip tog" data-act="ov" data-k="ma" aria-pressed="${!!S.settings.ma}">Medias ${ma[0]}/${ma[1]}</button><button class="chip tog" data-act="ov" data-k="bb" aria-pressed="${!!S.settings.bb}">Bollinger</button><button class="chip tog" data-act="ov" data-k="lv" aria-pressed="${!!S.settings.lv}">Niveles</button></div>
+    <div class="legend" style="margin-top:8px"><span><i class="lk" style="background:var(--s1)"></i>Precio</span>${S.settings.ma?`<span><i class="lk" style="background:var(--s2)"></i>MM ${ma[0]}</span><span><i class="lk" style="background:var(--s3)"></i>MM ${ma[1]}</span>`:''}${S.settings.bb?'<span><i class="lk box" style="background:var(--band);outline:1px solid var(--band-edge)"></i>Bollinger 20, 2</span>':''}${S.settings.lv?'<span><i class="lk" style="background:var(--lvl)"></i>S/R niveles</span>':''}</div>
     <div class="chartbox" id="cbox" tabindex="0" role="img" aria-label="Gráfica de ${esc(m.name||id)} en ${esc(rangeLab)}. Usa las flechas para recorrer los valores.">
       <canvas id="cvMain"></canvas>
-      <div class="ptitle"><span>RSI 14 <span class="muted" style="font-weight:500">· zona 30–70</span></span><b id="rsiNow">—</b></div>
+      <div class="ptitle"><span class="hrow">RSI 14 <span class="muted" style="font-weight:500">· zona 30–70</span>${infoBtn('rsi','Qué es el RSI')}</span><b id="rsiNow">—</b></div>
       <canvas id="cvRsi"></canvas>
-      <div class="ptitle"><span class="legend"><span><i class="lk" style="background:var(--s1)"></i>MACD 12, 26</span><span><i class="lk" style="background:var(--s2)"></i>Señal 9</span><span><i class="lk box" style="background:var(--hist-up)"></i>Hist.</span></span><b id="macdNow">—</b></div>
+      <div class="ptitle"><span class="legend"><span><i class="lk" style="background:var(--s1)"></i>MACD</span><span><i class="lk" style="background:var(--s2)"></i>Señal</span><span><i class="lk box" style="background:var(--hist-up)"></i>Hist.</span>${infoBtn('macd','Qué es el MACD')}</span><b id="macdNow">—</b></div>
       <canvas id="cvMacd"></canvas>
       <div class="tip" id="tip" hidden></div>
     </div>
-    <div class="src">${d&&d.p.length>1?`Un punto cada ${grainLabel(d)} · `:''}Datos de CoinGecko · ${esc(updatedLine(P.chart(id,days))||'')}</div>
+    <div class="src">${w&&w.p.length>1?`Un punto cada ${grainLabel(w)} · `:''}Datos de CoinGecko · ${esc(updatedLine(P.chart(id,src))||'')}</div>
   </div>`;
-  if(ind){
-    const sg=signals(d,ind),sc=sg.filter(s=>s.score);
-    const up=sc.filter(s=>s.k==='up').length,dn=sc.filter(s=>s.k==='down').length,score=up-dn;
-    const vk=score>=2?'up':score<=-2?'down':'flat',vl=score>=2?'Alcista':score<=-2?'Bajista':'Mixta';
-    h+=`<div class="card"><div class="row between"><h2>Señales técnicas</h2><span class="muted small">${esc(rangeLab)}</span></div>
-      <div class="verdict"><span class="ico k-${vk}" style="width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:700">${KICO[vk]}</span>
-      <div><div class="big">Lectura ${vl.toLowerCase()}</div><div class="muted small">${up} ${up===1?'señal alcista':'señales alcistas'} · ${dn} ${dn===1?'bajista':'bajistas'} · ${sc.length-up-dn} ${sc.length-up-dn===1?'neutral o de atención':'neutrales o de atención'}</div></div></div>
-      ${sg.map(s=>`<div class="sig"><span class="ico k-${s.k}" aria-hidden="true">${KICO[s.k]}</span><span class="t">${esc(s.t)}<span class="tag k-${s.k}">${KLAB[s.k]}</span></span><span class="v">${esc(s.v)}</span><span class="d">${esc(s.d)}</span></div>`).join('')}
-      <p class="note" style="margin:10px 0 0">Lectura automática de indicadores sobre el periodo elegido (cada punto = ${grainLabel(d)}). Es una ayuda para analizar, no una recomendación de inversión.</p></div>`;
+  if(D)h+=levelsCard(D,id)+relCard(D);
+  if(w&&w.p.length>1){
+    const sg=signals(w);
+    h+=`<div class="card"><div class="row between"><h2>Indicadores · ${esc(rangeLab)}</h2></div>
+      ${sg.map(s=>`<div class="sig"><span class="ico k-${s.k}" aria-hidden="true">${KICO[s.k]}</span><span class="t">${esc(s.t)}<span class="tag k-${s.k}">${KLAB[s.k]}</span></span><span class="v">${esc(s.v)}</span><span class="d">${esc(s.d)} ${infoBtn(s.key,'Qué es '+s.t)}</span></div>`).join('')}
+      <p class="note" style="margin:10px 0 0">Indicadores sobre el periodo de la gráfica (cada punto = ${grainLabel(w)}).</p></div>`;
     h+=`<div class="card"><h2 style="margin-bottom:12px">Periodo · ${esc(rangeLab)}</h2><div class="kv">
       <div><div class="muted">Cambio</div><div class="val">${pct(ps.ch)}</div></div>
       <div><div class="muted">Caída máxima</div><div class="val">${pct(ps.mdd)}</div></div>
       <div><div class="muted">Máximo</div><div class="val">${money(ps.hi)}</div><div class="muted">${esc(fWhen(ps.hiT))}</div></div>
       <div><div class="muted">Mínimo</div><div class="val">${money(ps.lo)}</div><div class="muted">${esc(fWhen(ps.loT))}</div></div>
       <div><div class="muted">Volatilidad anual</div><div class="val">${pct1(ps.vol)}</div></div>
-      <div><div class="muted">Puntos de datos</div><div class="val">${num(d.p.length,0)}</div></div></div></div>`;
+      <div><div class="muted">Puntos de datos</div><div class="val">${num(w.p.length,0)}</div></div></div></div>`;
   }
   if(x){
     h+=`<div class="card"><h2 style="margin-bottom:12px">Mercado</h2><div class="kv">
@@ -795,10 +1177,10 @@ function vDetail(){
       <div><div class="muted">Máximo histórico</div><div class="val">${money(x.ath)}</div><div class="muted">${x.athDate?esc(fDate(x.athDate))+' · ':''}${pct(x.athCh)}</div></div>
       <div><div class="muted">En circulación</div><div class="val">${numC(x.circ)}</div><div class="muted">${x.max?'Máx. '+numC(x.max):x.total?'Total '+numC(x.total):'Sin máximo'}</div></div></div></div>`;
   }
-  h+=`<div class="actions"><button class="btn soft" data-act="newTx" data-id="${esc(id)}">Añadir a cartera</button><button class="btn soft" data-act="newAlert" data-id="${esc(id)}">Crear alerta</button></div>`;
+  h+=`<div class="actions"><button class="btn soft" data-act="newTx" data-id="${esc(id)}">Añadir a cartera</button><button class="btn soft" data-act="newAlert" data-id="${esc(id)}">Crear alerta</button></div>
+  <p class="note" style="text-align:center">Herramienta de análisis, no asesoramiento financiero.</p>`;
   return h;
 }
-
 /* ---------- Cartera ---------- */
 function holdings(){
   const C=cur(),by={};let fxMissing=false;
@@ -1025,6 +1407,8 @@ function alertSheet(){
     <div class="field"><span class="label">Moneda</span>${coinBtn(f.coin)}</div>
     <label class="field"><span class="label">Avisarme cuando llegue a (${esc(cur().toUpperCase())})</span><input id="aPrice" inputmode="decimal" autocomplete="off" value="${esc(f.target)}" placeholder="Precio"></label>
     <div class="seg">${[-10,-5,5,10].map(v=>`<button class="chip" data-act="aPct" data-v="${v}">${v>0?'+':'−'}${Math.abs(v)} %</button>`).join('')}</div>
+    ${(()=>{const D=f.coin&&getDiag(f.coin);if(!D)return '';const L=[...D.levels.sup.map(c=>['Soporte',c.v]),...D.levels.res.map(c=>['Resistencia',c.v])];
+      return L.length?`<div class="field"><span class="label">Niveles clave</span><div class="seg">${L.map(([l,v])=>`<button class="chip" data-act="aSet" data-v="${v}">${l} ${esc(money(v))}</button>`).join('')}</div></div>`:''})()}
     <div class="banner" style="background:var(--surface2)"><span class="grow" id="aInfo">Elige una moneda.</span></div>
     <div class="sheet-foot"><button class="btn" data-act="closeSheet">Cancelar</button><button class="btn primary" data-act="saveAlert">Guardar alerta</button></div>`,alertLive);
 }
@@ -1037,8 +1421,8 @@ function alertLive(){
   const d=(t/p.p-1)*100;
   el.textContent=`Precio actual: ${money(p.p)}. Te avisaremos cuando ${t>=p.p?'suba':'baje'} hasta ${money(t)} (${pct(d)}).`;
 }
-function newAlert(coin){
-  R.form={kind:'alert',coin:coin||null,target:''};
+function newAlert(coin,target){
+  R.form={kind:'alert',coin:coin||null,target:target?plain(target):''};
   if(R.sheet)alertSheet();else{openSheet('');alertSheet()}
   if(coin)ensurePrice(coin,()=>alertLive());
 }
@@ -1080,6 +1464,7 @@ function settingsSheet(){
       <span class="note">Sin clave funciona, pero CoinGecko permite pocas consultas por minuto. Con una clave Demo gratuita (coingecko.com → Developer Dashboard) el límite sube. Se guarda solo en este dispositivo.</span></label>
     <div class="field"><span class="label">Copia de seguridad</span><div class="row"><button class="btn soft grow" data-act="export">Exportar</button><button class="btn soft grow" data-act="import">Importar</button></div>
       <input type="file" id="impFile" accept="application/json,.json" hidden><span class="note">Guarda favoritas, cartera y alertas en un archivo.</span></div>
+    <button class="btn soft" data-act="info" data-k="guide">Cómo analizar una moneda</button>
     <button class="btn danger-t" data-act="wipe">Borrar todos los datos</button>
     <p class="note" style="margin:0">Datos de mercado: CoinGecko (API pública gratuita, con límite de consultas por minuto). Tus datos se guardan solo en este dispositivo. Nada de esto es asesoramiento financiero.</p>`);
 }
@@ -1117,6 +1502,9 @@ const ACT={
     if(f.kind==='tx'){f.price='';txSheet();ensurePrice(id,p=>{if(R.form===f&&f.coin===id&&!f.price){f.price=plain(p);const i=$('#fPrice');if(i)i.value=f.price;txLive()}})}
     else{alertSheet();ensurePrice(id,()=>alertLive())}},
   newAlert(b){newAlert(b&&b.dataset.id)},
+  alertAt(b){newAlert(b.dataset.id,Number(b.dataset.v))},
+  aSet(b){R.form.target=plain(Number(b.dataset.v));$('#aPrice').value=R.form.target;alertLive()},
+  info(b){openInfo(b.dataset.k)},
   aPct(b){const f=R.form,p=f.coin&&priceOf(f.coin);if(!p)return toast('Elige una moneda primero');f.target=plain(p.p*(1+Number(b.dataset.v)/100));$('#aPrice').value=f.target;alertLive()},
   saveAlert(){saveAlert()},
   delAlert(b){S.alerts=S.alerts.filter(a=>a.id!==b.dataset.id);save();render();toast('Alerta borrada')},
