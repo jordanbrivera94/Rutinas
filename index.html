@@ -873,7 +873,7 @@ profile(){
       <button class="btn primary block" data-act="saveBackup">Guardar copia en un archivo</button>
       <div class="row"><button class="btn soft grow" data-act="export">Copiar como texto</button><button class="btn soft grow" data-act="importOpen">Importar</button></div>
     </div>
-    <p class="muted small" style="margin:0;text-align:center">${tr('Versión {v}',{v:'22.3'})}</p>
+    <p class="muted small" style="margin:0;text-align:center">${tr('Versión {v}',{v:'22.4'})}</p>
     ${S.history.some(x=>x.example)?`<button class="btn block danger-t" data-act="clearExamples">${ui.confirm==='ex'?'Toca otra vez para borrar los ejemplos':'Borrar entrenos de ejemplo'}</button>`:''}
   </div>`;
 }
@@ -1278,11 +1278,11 @@ const HORIZON=6;
 function rescheduleRest(){clearSched();restSchedFor=null;if(!S.rest||!clockOK()||document.visibilityState==='hidden')return;
   const left=(S.rest.end-Date.now())/1000;if(left<=0.05||left>HORIZON)return;if(scheduleTones(left,true,restNodes)){restSchedFor=S.rest.end;schedW0=Date.now();schedA0=actx.currentTime}}
 function restSoundOK(){return !!(S.rest&&clockOK()&&restSchedFor===S.rest.end&&restNodes.length>0&&audioDrift()<0.35)}
-function guardOne(){if(oneNodes.length&&(!actx||actx.state!=='running'||document.visibilityState==='hidden'||Math.abs(actx.currentTime-(oneA0+(Date.now()-oneW0)/1000))>0.3))killNodes(oneNodes)}
+function guardOne(){if(oneNodes.length&&(!actx||actx.state!=='running'||document.visibilityState==='hidden'||(Date.now()>oneW0&&actx.currentTime<oneA0)))killNodes(oneNodes)}
 // Pitido inmediato con fecha límite: si no puede sonar a tiempo, no suena (nunca tarde).
 function beepNow(deadline){ensureAudio();const dl=deadline||Date.now()+1500;
   const go=()=>{if(Date.now()>dl||document.visibilityState==='hidden'||!actx||actx.state!=='running')return;killNodes(oneNodes);
-    if(scheduleTones(0.02,false,oneNodes)){oneW0=Date.now();oneA0=actx.currentTime;setTimeout(guardOne,350)}};
+    if(scheduleTones(0.02,false,oneNodes)){oneW0=dl;oneA0=actx.currentTime+0.02;setTimeout(guardOne,Math.max(0,dl-Date.now())+60)}};
   if(actx&&actx.state==='running')go();else if(actx){try{const pr=actx.resume();if(pr&&pr.then)pr.then(go,()=>{})}catch(e){}}}
 function flash(txt){const f=document.createElement('div');f.className='flash';f.innerHTML='<span>'+esc(txt||tr('¡A la siguiente serie!'))+'</span>';document.body.appendChild(f);setTimeout(()=>f.remove(),2600);f.addEventListener('click',()=>f.remove())}
 let wake=null;
@@ -1466,7 +1466,7 @@ const A={
   timerStart(){const s=ui.timerSel;ui.sheet=null;ui.confirm=null;renderSheet();startRest(s)},
   autoRest(b){S.settings.autoRest=b.dataset.v==='1';save();if(ui.sheet){renderSheet();return}render();toast(S.settings.autoRest?'El descanso empezará solo al marcar cada serie':'El descanso solo empieza cuando lo inicies tú')},
   keepAwake(b){S.settings.keepAwake=b.dataset.v==='1';save();if(S.settings.keepAwake)requestWake();else releaseWake();render();toast(S.settings.keepAwake?'La pantalla no se apagará mientras entrenas':'La pantalla se apagará con el tiempo normal del iPhone')},
-  restMinus(){if(S.rest){S.rest.end-=15000;save();renderRest()}},
+  restMinus(){if(!S.rest)return;const ne=S.rest.end-15000;if(ne<=Date.now()+300){S.rest.end=Date.now();restFinish()}else{S.rest.end=ne;save();renderRest()}},
   restPlus(){if(S.rest){S.rest.end+=15000;S.rest.total+=15000;save();renderRest()}},
   testBeep(){beepNow()},
   restBig(){S.settings.restBig=true;save();renderRest()},
@@ -1541,6 +1541,9 @@ document.addEventListener('click',ev=>{if(RO.suppress){RO.suppress=false;ev.stop
 document.addEventListener('contextmenu',ev=>{if(RO.on||RO.timer)ev.preventDefault()});
 
 let lastTick=0;
+function restFinish(){if(!S.rest)return;const endAt=S.rest.end,late=Date.now()-endAt,ok=restSoundOK(),vis=document.visibilityState!=='hidden';
+  S.rest=null;restSchedFor=null;lastTick=0;save();renderRest();
+  if(!ok){clearSched();if(late<2500&&vis)beepNow(endAt+2500)}if(late<2500)flash();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 setInterval(()=>{
   if(S.active){const el=$('#elapsed');if(el)el.textContent=fmtClock(Date.now()-S.active.start)}
   clockTick();guardOne();const vis=document.visibilityState!=='hidden';keepAlive(vis&&(!!S.rest||cxGoalSoon()));
@@ -1554,8 +1557,7 @@ setInterval(()=>{
       if(actx&&actx.state!=='running'&&actx.state!=='closed'&&Date.now()-lastResumeTry>1000){lastResumeTry=Date.now();try{const pr=actx.resume();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
       if(left>120&&!restSoundOK())rescheduleRest();
       renderRest()}
-    else{const endAt=S.rest.end,late=-left,ok=restSoundOK();S.rest=null;restSchedFor=null;lastTick=0;save();renderRest();
-      if(!ok){clearSched();if(late<2500&&vis)beepNow(endAt+2500)}if(late<2500)flash();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}
+    else restFinish()}
 },250);
 
 render();
