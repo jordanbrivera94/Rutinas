@@ -1,5 +1,5 @@
 // Cambia la versión cuando subas una actualización de la app
-const CACHE = 'cripto-v1';
+const CACHE = 'cripto-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
