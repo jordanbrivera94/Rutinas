@@ -498,7 +498,7 @@ const PT={
 'Nombre':'Nome','Nota fija':'Nota fixa','Nota fija del ejercicio':'Nota fixa do exercício','Nueva plantilla':'Novo modelo','Nuevo ejercicio':'Novo exercício','O pega el texto':'Ou cole o texto',
 'Pantalla encendida durante el entreno':'Tela ligada durante o treino','Perfil':'Perfil','Peso máximo':'Peso máximo','1RM estimado':'1RM estimado','Por lado:':'Por lado:','nada, solo la barra':'nada, só a barra',
 'Quitar':'Remover','Quitar ejercicio del entreno':'Remover exercício do treino','Quitar la última serie':'Remover a última série',
-'Registrar cardio':'Registrar cardio','Comenzar cardio':'Começar cardio','Meta (opcional)':'Meta (opcional)','Libre':'Livre','o regístralo a mano':'ou registre manualmente','En curso':'Em andamento','En pausa':'Em pausa','Pausar':'Pausar','Reanudar':'Retomar','Descartar':'Descartar','Toca otra vez para descartar':'Toque de novo para descartar','Cardio terminado':'Cardio finalizado','¡Meta cumplida!':'Meta cumprida!','Meta {m} min · faltan {t}':'Meta {m} min · faltam {t}','Cardio descartado':'Cardio descartado','Revisa los minutos y añade los km si quieres.':'Confira os minutos e adicione os km se quiser.','Registrar medidas':'Registrar medidas',
+'Registrar cardio':'Registrar cardio','Comenzar cardio':'Começar cardio','Meta (opcional)':'Meta (opcional)','Libre':'Livre','o regístralo a mano':'ou registre manualmente','En curso':'Em andamento','En pausa':'Em pausa','Pausar':'Pausar','Reanudar':'Retomar','Descartar':'Descartar','Toca otra vez para descartar':'Toque de novo para descartar','Cardio terminado':'Cardio finalizado','¡Meta cumplida!':'Meta cumprida!','Meta {m} min · faltan {t}':'Meta {m} min · faltam {t}','Cardio descartado':'Cardio descartado','Descanso cancelado':'Descanso cancelado','El iPhone no dejó sonar el audio. Toca «Probar sonido» otra vez.':'O iPhone não deixou o áudio tocar. Toque em «Testar som» de novo.','Revisa los minutos y añade los km si quieres.':'Confira os minutos e adicione os km se quiser.','Registrar medidas':'Registrar medidas',
 'Rellena solo lo que quieras medir. En gris ves tu último registro.':'Preencha só o que quiser medir. Em cinza você vê seu último registro.',
 'Registra tu peso corporal y tus medidas para ver cómo cambian.':'Registre seu peso corporal e suas medidas para ver como mudam.',
 'Repetir este entreno':'Repetir este treino','Récords personales':'Recordes pessoais','Saltar':'Pular','Seguir':'Continuar','Seguir entrenando':'Continuar treinando',
@@ -873,7 +873,7 @@ profile(){
       <button class="btn primary block" data-act="saveBackup">Guardar copia en un archivo</button>
       <div class="row"><button class="btn soft grow" data-act="export">Copiar como texto</button><button class="btn soft grow" data-act="importOpen">Importar</button></div>
     </div>
-    <p class="muted small" style="margin:0;text-align:center">${tr('Versión {v}',{v:'22.4'})}</p>
+    <p class="muted small" style="margin:0;text-align:center">${tr('Versión {v}',{v:'22.5'})}</p>
     ${S.history.some(x=>x.example)?`<button class="btn block danger-t" data-act="clearExamples">${ui.confirm==='ex'?'Toca otra vez para borrar los ejemplos':'Borrar entrenos de ejemplo'}</button>`:''}
   </div>`;
 }
@@ -1249,13 +1249,21 @@ let confT;function confirmTap(key){if(ui.confirm===key){ui.confirm=null;clearTim
 
 /* ---------- Audio, vibración, pantalla encendida ---------- */
 /* ---------- Sonido del descanso (programado en el reloj de audio, con vigilante) ---------- */
-let actx=null,restNodes=[],oneNodes=[],restSchedFor=null,schedW0=0,schedA0=0,lastResumeTry=0,oneW0=0,oneA0=0,hW=0,hA=0,healthyAt=0,ka=null;
-function ensureAudio(){try{
-  if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
-    try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
-    actx=new C();actx.onstatechange=()=>{hW=0;if(actx.state!=='running'){clearSched();restSchedFor=null;killNodes(oneNodes);keepAlive(false)}};
-    try{const b=actx.createBuffer(1,1,22050),src=actx.createBufferSource();src.buffer=b;src.connect(actx.destination);src.start(0)}catch(e){}}
-  if(actx.state!=='running'&&actx.state!=='closed'){const pr=actx.resume();if(pr&&pr.catch)pr.catch(()=>{})}
+let actx=null,restNodes=[],oneNodes=[],restSchedFor=null,schedW0=0,schedA0=0,lastResumeTry=0,oneA0=0,hW=0,hA=0,healthyAt=0,sickAt=0,ka=null,pend=null,lastRebuild=0,gResumeAt=0,restSetRef=null;
+function unlockBuf(){try{const b=actx.createBuffer(1,1,22050),src=actx.createBufferSource();src.buffer=b;src.connect(actx.destination);src.start(0)}catch(e){}}
+// ¿El audio quedó trabado? (iOS lo suspende o lo congela tras un rato, una llamada, Siri u otra app)
+function audioStuck(){if(!actx)return false;const st=actx.state;if(st==='closed'||st==='interrupted')return true;
+  if(st==='running')return !!(sickAt&&Date.now()-sickAt>400);return !!(gResumeAt&&Date.now()-gResumeAt>1000)}
+function dropAudio(){lastRebuild=Date.now();try{clearSched();killNodes(oneNodes);keepAlive(false)}catch(e){}restSchedFor=null;const o=actx;actx=null;hW=0;sickAt=0;gResumeAt=0;try{o.onstatechange=null;o.close()}catch(e){}}
+// Se llama en cada toque (y antes de cada pitido). Solo dentro de un toque se puede reconstruir el audio en iPhone.
+function ensureAudio(ev){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const gesture=!!(ev&&ev.type);
+  if(gesture&&actx&&audioStuck()&&Date.now()-lastRebuild>1500)dropAudio();
+  if(!actx){try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
+    const c=new C();actx=c;hW=0;sickAt=0;gResumeAt=0;
+    c.onstatechange=()=>{if(c!==actx)return;hW=0;sickAt=0;if(c.state!=='running'){clearSched();restSchedFor=null;killNodes(oneNodes);keepAlive(false)}else{gResumeAt=0;tryBeep()}};
+    unlockBuf()}
+  if(actx.state!=='running'&&actx.state!=='closed'){if(gesture){if(!gResumeAt)gResumeAt=Date.now();unlockBuf()}const pr=actx.resume();if(pr&&pr.then)pr.then(()=>{gResumeAt=0;tryBeep()},()=>{})}
+  else if(actx.state==='running')gResumeAt=0
 }catch(e){}}
 ['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,ensureAudio,{capture:true,passive:true}));
 function killNodes(list){list.splice(0).forEach(n=>{try{n.o.onended=null;n.o.stop(0)}catch(e){}try{n.o.disconnect();n.g.disconnect()}catch(e){}})}
@@ -1268,8 +1276,8 @@ function scheduleTones(leftSec,ticks,list){if(!actx||actx.state!=='running')retu
   const e=now+Math.max(0.02,leftSec);[[988,0],[988,0.25],[1319,0.5]].forEach(([f,d])=>toneAt(f,e+d,0.18,0.33,list));toneAt(1319,e+0.75,0.6,0.33,list);return true}
 function audioDrift(){if(!actx||restSchedFor===null)return 0;return Math.abs(actx.currentTime-(schedA0+(Date.now()-schedW0)/1000))}
 // Salud del reloj de audio: iOS a veces lo congela (aunque diga 'running'); si está congelado no se deja nada programado que pueda sonar tarde.
-function clockTick(){if(!actx||actx.state!=='running'){hW=0;return}const now=Date.now(),a=actx.currentTime;
-  if(!hW){hW=now;hA=a;return}const dw=(now-hW)/1000;if(dw<0.15)return;healthyAt=(a-hA>=dw*0.5)?now:0;hW=now;hA=a}
+function clockTick(){if(!actx||actx.state!=='running'){hW=0;sickAt=0;return}const now=Date.now(),a=actx.currentTime;
+  if(!hW){hW=now;hA=a;return}const dw=(now-hW)/1000;if(dw<0.15)return;if(a-hA>=dw*0.5){healthyAt=now;sickAt=0}else{healthyAt=0;if(!sickAt)sickAt=now}hW=now;hA=a}
 function clockOK(){return !!(actx&&actx.state==='running'&&hW&&Date.now()-healthyAt<800)}
 // Tono casi inaudible durante el descanso para que iOS mantenga la salida de audio activa.
 function keepAlive(on){if(on&&!ka&&actx&&actx.state==='running'){try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=40;g.gain.value=0.0004;o.connect(g);g.connect(actx.destination);o.start();ka={o,g}}catch(e){ka=null}}
@@ -1278,17 +1286,21 @@ const HORIZON=6;
 function rescheduleRest(){clearSched();restSchedFor=null;if(!S.rest||!clockOK()||document.visibilityState==='hidden')return;
   const left=(S.rest.end-Date.now())/1000;if(left<=0.05||left>HORIZON)return;if(scheduleTones(left,true,restNodes)){restSchedFor=S.rest.end;schedW0=Date.now();schedA0=actx.currentTime}}
 function restSoundOK(){return !!(S.rest&&clockOK()&&restSchedFor===S.rest.end&&restNodes.length>0&&audioDrift()<0.35)}
-function guardOne(){if(oneNodes.length&&(!actx||actx.state!=='running'||document.visibilityState==='hidden'||(Date.now()>oneW0&&actx.currentTime<oneA0)))killNodes(oneNodes)}
-// Pitido inmediato con fecha límite: si no puede sonar a tiempo, no suena (nunca tarde).
-function beepNow(deadline){ensureAudio();const dl=deadline||Date.now()+1500;
-  const go=()=>{if(Date.now()>dl||document.visibilityState==='hidden'||!actx||actx.state!=='running')return;killNodes(oneNodes);
-    if(scheduleTones(0.02,false,oneNodes)){oneW0=dl;oneA0=actx.currentTime+0.02;setTimeout(guardOne,Math.max(0,dl-Date.now())+60)}};
-  if(actx&&actx.state==='running')go();else if(actx){try{const pr=actx.resume();if(pr&&pr.then)pr.then(go,()=>{})}catch(e){}}}
+// Pitido inmediato: reintenta hasta su fecha límite; si no logró empezar a tiempo, se cancela (nunca suena tarde).
+function beepNow(deadline,test){ensureAudio();pend={dl:deadline||Date.now()+2500,sched:false,ctx:null,test:!!test};tryBeep()}
+function tryBeep(){const p=pend;if(!p)return;
+  if(document.visibilityState==='hidden'){killNodes(oneNodes);pend=null;return}
+  if(p.sched&&actx&&p.ctx===actx&&actx.state==='running'&&oneNodes.length&&actx.currentTime>=oneA0){pend=null;return}
+  if(Date.now()>p.dl){killNodes(oneNodes);pend=null;if(p.test)toast('El iPhone no dejó sonar el audio. Toca «Probar sonido» otra vez.');return}
+  if(!actx)return;
+  if(actx.state!=='running'){if(Date.now()-lastResumeTry>500){lastResumeTry=Date.now();try{const pr=actx.resume();if(pr&&pr.then)pr.then(tryBeep,()=>{})}catch(e){}}return}
+  if(p.sched&&p.ctx===actx&&oneNodes.length)return;
+  killNodes(oneNodes);if(scheduleTones(0.02,false,oneNodes)){p.sched=true;p.ctx=actx;oneA0=actx.currentTime+0.02}}
 function flash(txt){const f=document.createElement('div');f.className='flash';f.innerHTML='<span>'+esc(txt||tr('¡A la siguiente serie!'))+'</span>';document.body.appendChild(f);setTimeout(()=>f.remove(),2600);f.addEventListener('click',()=>f.remove())}
 let wake=null;
 async function requestWake(){try{if((S.active||(S.cardioRun&&!S.cardioRun.done))&&S.settings.keepAwake!==false&&navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){wake=null}}
 function releaseWake(){try{wake&&wake.release()}catch(e){}wake=null}
-function audioOff(){clearSched();restSchedFor=null;killNodes(oneNodes);keepAlive(false);hW=0}
+function audioOff(){clearSched();restSchedFor=null;killNodes(oneNodes);pend=null;keepAlive(false);hW=0;sickAt=0}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){hW=0;requestWake();ensureAudio();render()}else audioOff()});
 window.addEventListener('pagehide',audioOff);window.addEventListener('pageshow',()=>{hW=0;ensureAudio()});
 
@@ -1300,10 +1312,11 @@ function replaceEx(id){const a=S.active;const ex=a&&a.exercises[ui.replaceI];if(
 function restAdjSave(d){const a=S.active;if(!a||!S.rest||!S.rest.src)return;const i=a.exercises.findIndex(x=>x.exId===S.rest.src);if(i<0)return;const nv=Math.max(15,Math.min(900,restFor(a.exercises[i])+d));saveRest(i,nv);toast(tr('Descanso de {x}: {t} · guardado',{x:exName(exById(a.exercises[i].exId)),t:fmtClock(nv*1000)}))}
 function startWorkout(name,items,tplId){ui.trainView='wk';
   S.active={name,start:Date.now(),tplId:tplId||null,exercises:items.map(it=>({exId:it.exId,ss:!!it.ss,...(it.rest?{rest:it.rest}:{}),sets:Array.from({length:Math.max(1,it.sets)},()=>({w:'',r:'',t:'n',done:false}))}))};
-  S.rest=null;save();ui.tab='train';ui.sheet=null;ui.confirm=null;render();$('#main').scrollTop=0;requestWake();
+  restStop();save();ui.tab='train';ui.sheet=null;ui.confirm=null;render();$('#main').scrollTop=0;requestWake();
 }
 function saveRest(i,sec){const a=S.active;const ex=a&&a.exercises[i];if(!ex)return;ex.rest=sec;const e=S.exercises.find(x=>x.id===ex.exId);if(e)e.rest=sec;const tp=a.tplId&&S.templates.find(x=>x.id===a.tplId);if(tp)tp.items.forEach(it=>{if(it.exId===ex.exId)it.rest=sec});save()}
-function startRest(sec,src){S.rest={end:Date.now()+sec*1000,total:sec*1000,src:src||null};save();renderRest()}
+function startRest(sec,src,setRef){S.rest={end:Date.now()+sec*1000,total:sec*1000,src:src||null};restSetRef=setRef||null;save();renderRest()}
+function restStop(){S.rest=null;clearSched();restSchedFor=null;restSetRef=null}
 function addExercises(ids){
   if(ui.sheet&&ui.sheet.target==='edit'){ids.forEach(id=>ui.draft.items.push({exId:id,sets:isCardio(id)?1:3}));ui.picked=[];openSheet({type:'edit'});return}
   ids.forEach(id=>{const p=lastSets(id);S.active.exercises.push({exId:id,sets:Array.from({length:p?p.length:(isCardio(id)?1:3)},()=>({w:'',r:'',t:'n',done:false}))})});
@@ -1431,7 +1444,7 @@ const A={
   exinfoBack(){openSheet(ui.sheet.back)},
   settype(b){const s=S.active.exercises[+b.dataset.i].sets[+b.dataset.j];const o=['n','w','d','f'];s.t=o[(o.indexOf(s.t)+1)%4];save();render()},
   check(b){const i=+b.dataset.i,j=+b.dataset.j;const ex=S.active.exercises[i];const s=ex.sets[j];
-    if(s.done){s.done=false;save();render();return}
+    if(s.done){s.done=false;if(S.rest&&restSetRef===s){restStop();toast('Descanso cancelado')}save();render();return}
     const p=prevFor(lastSets(ex.exId)||[],ex.sets,j);
     if(s.w===''&&p&&p.w>0)s.w=String(p.w);
     if(s.r===''&&p)s.r=String(p.r);
@@ -1439,7 +1452,7 @@ const A={
     if(num(s.r)===null){render();const r=$('#r-'+i+'-'+j);r&&r.focus();toast(c?'Escribe los minutos':'Escribe las repeticiones');return}
     s.done=true;S.active.lastDoneEx=ex.exId;save();render();if(c)return;
     const nx=S.active.exercises[i+1];if(ex.ss&&nx){toast(tr('Superserie: ahora {x}',{x:exName(exById(nx.exId))}));return}
-    if(S.settings.autoRest!==false)startRest(restFor(ex),ex.exId)},
+    if(S.settings.autoRest!==false)startRest(restFor(ex),ex.exId,s)},
   addset(b){const ex=S.active.exercises[+b.dataset.i];ex.sets.push({w:'',r:'',t:'n',done:false});save();render()},
   addex(){ui.picked=[];ui.pq='';openSheet({type:'pick',target:'active'})},
   exmenu(b){openSheet({type:'exmenu',i:+b.dataset.i})},
@@ -1454,11 +1467,11 @@ const A={
     const exs=a.exercises.map(ex=>({exId:ex.exId,ss:!!ex.ss,sets:ex.sets.filter(s=>s.done).map(s=>{const o={w:num(s.w)||0,r:num(s.r)||0,t:s.t,done:true};const q=num(s.q);if(q!=null)o.q=q;return o})})).filter(ex=>ex.sets.length);
     const sess={id:uid(),name:(a.name||'').trim()||tr('Entreno'),tplId:a.tplId,start:a.start,end:Date.now(),exercises:exs};
     const prs=prsOf(sess,S.history);
-    S.history.push(sess);S.active=null;S.rest=null;save();releaseWake();
+    S.history.push(sess);S.active=null;restStop();save();releaseWake();
     const tp=a.tplId&&S.templates.find(x=>x.id===a.tplId);const ni=tplItemsFromActive(a);const upd=tp&&ni.length&&tplSig(ni)!==tplSig(tp.items)?ni:null;
     let ordSaved=false;if(tp&&ni.length&&!upd&&ni.map(x=>x.exId).join()!==tp.items.map(x=>x.exId).join()){const pool=tp.items.slice();tp.items=ni.map(n=>{const k=pool.findIndex(it=>it.exId===n.exId);const it=k>=0?pool.splice(k,1)[0]:{exId:n.exId,sets:n.sets};return Object.assign({},it,{ss:!!n.ss})});ordSaved=true;save()}
     ui.tab='history';ui.sheet={type:'summary',id:sess.id,prs,upd,ordSaved};render();$('#main').scrollTop=0;prepShare(sess.id)},
-  discard(){S.active=null;S.rest=null;save();releaseWake();closeSheet();toast('Entreno descartado')},
+  discard(){S.active=null;restStop();save();releaseWake();closeSheet();toast('Entreno descartado')},
   cancelwk(){if(!confirmTap('cancel'))return;A.discard()},
   timer(){ui.timerSel=S.rest?Math.round(S.rest.total/1000):S.settings.rest;openSheet({type:'timer'})},
   timerSel(b){ui.timerSel=+b.dataset.s;renderSheet()},
@@ -1468,10 +1481,10 @@ const A={
   keepAwake(b){S.settings.keepAwake=b.dataset.v==='1';save();if(S.settings.keepAwake)requestWake();else releaseWake();render();toast(S.settings.keepAwake?'La pantalla no se apagará mientras entrenas':'La pantalla se apagará con el tiempo normal del iPhone')},
   restMinus(){if(!S.rest)return;const ne=S.rest.end-15000;if(ne<=Date.now()+300){S.rest.end=Date.now();restFinish()}else{S.rest.end=ne;save();renderRest()}},
   restPlus(){if(S.rest){S.rest.end+=15000;S.rest.total+=15000;save();renderRest()}},
-  testBeep(){beepNow()},
+  testBeep(){beepNow(0,true)},
   restBig(){S.settings.restBig=true;save();renderRest()},
   restSmall(){S.settings.restBig=false;save();renderRest()},
-  restSkip(){S.rest=null;clearSched();restSchedFor=null;save();renderRest()},
+  restSkip(){restStop();save();renderRest()},
   progToggle(b){const i=+b.dataset.i;ui.progOpen=ui.progOpen||new Set();ui.progOpen.has(i)?ui.progOpen.delete(i):ui.progOpen.add(i);renderSheet()},
   sess(b){ui.progOpen=new Set();openSheet({type:'sess',id:b.dataset.id});prepShare(b.dataset.id)},
   sessRepeat(){const s=S.history.find(x=>x.id===ui.sheet.id);if(!s)return;
@@ -1542,11 +1555,11 @@ document.addEventListener('contextmenu',ev=>{if(RO.on||RO.timer)ev.preventDefaul
 
 let lastTick=0;
 function restFinish(){if(!S.rest)return;const endAt=S.rest.end,late=Date.now()-endAt,ok=restSoundOK(),vis=document.visibilityState!=='hidden';
-  S.rest=null;restSchedFor=null;lastTick=0;save();renderRest();
+  S.rest=null;restSchedFor=null;restSetRef=null;lastTick=0;save();renderRest();
   if(!ok){clearSched();if(late<2500&&vis)beepNow(endAt+2500)}if(late<2500)flash();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 setInterval(()=>{
   if(S.active){const el=$('#elapsed');if(el)el.textContent=fmtClock(Date.now()-S.active.start)}
-  clockTick();guardOne();const vis=document.visibilityState!=='hidden';keepAlive(vis&&(!!S.rest||cxGoalSoon()));
+  clockTick();tryBeep();const vis=document.visibilityState!=='hidden';keepAlive(vis&&(!!S.rest||cxGoalSoon()));
   if(S.cardioRun&&!S.cardioRun.done){const r=S.cardioRun,el=cxEl(r);const c=$('#cx-clock');if(c)c.textContent=fmtClock(el);
     if(r.goal>0){const bb=$('#cx-bar');if(bb)bb.style.width=Math.min(100,el/(r.goal*600))+'%';const gt=$('#cx-goal');if(gt)gt.textContent=cxGoalTxt(r);
       if(!r.goalHit&&el>=r.goal*60000){r.goalHit=true;save();const late=el-r.goal*60000;if(late<2500&&vis){beepNow(Date.now()-late+2500);flash(tr('¡Meta cumplida!'))}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}}
