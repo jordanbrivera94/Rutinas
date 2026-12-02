@@ -873,7 +873,7 @@ profile(){
       <button class="btn primary block" data-act="saveBackup">Guardar copia en un archivo</button>
       <div class="row"><button class="btn soft grow" data-act="export">Copiar como texto</button><button class="btn soft grow" data-act="importOpen">Importar</button></div>
     </div>
-    <p class="muted small" style="margin:0;text-align:center">${tr('Versión {v}',{v:'22.5'})}</p>
+    <p class="muted small" style="margin:0;text-align:center">${tr('Versión {v}',{v:'22.6'})}</p>
     ${S.history.some(x=>x.example)?`<button class="btn block danger-t" data-act="clearExamples">${ui.confirm==='ex'?'Toca otra vez para borrar los ejemplos':'Borrar entrenos de ejemplo'}</button>`:''}
   </div>`;
 }
@@ -1484,7 +1484,7 @@ const A={
   testBeep(){beepNow(0,true)},
   restBig(){S.settings.restBig=true;save();renderRest()},
   restSmall(){S.settings.restBig=false;save();renderRest()},
-  restSkip(){restStop();save();renderRest()},
+  restSkip(){if(!S.rest)return;S.rest.end=Date.now();restFinish()},
   progToggle(b){const i=+b.dataset.i;ui.progOpen=ui.progOpen||new Set();ui.progOpen.has(i)?ui.progOpen.delete(i):ui.progOpen.add(i);renderSheet()},
   sess(b){ui.progOpen=new Set();openSheet({type:'sess',id:b.dataset.id});prepShare(b.dataset.id)},
   sessRepeat(){const s=S.history.find(x=>x.id===ui.sheet.id);if(!s)return;
